@@ -1,5 +1,16 @@
-{% extends "base.html" %}
-
-{% block title %}Catálogo de servicios | DermaCare{% endblock %}
-
-{% block content %}{% endblock %}
+{% extends "paciente/base.html" %}
+{% set title = 'Servicios dermatológicos' %}
+{% set active = 'paciente_servicios' %}
+{% set description = 'Consulta el catálogo y elige un servicio para agendar.' %}
+{% block patient_content %}
+<div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+{% for servicio in servicios %}
+<article class="{{ ui.card }} flex flex-col gap-3">
+    <h2 class="text-lg font-semibold">{{ servicio.nombre }}</h2>
+    {% if servicio.descripcion %}<p class="text-sm text-[#647570]">{{ servicio.descripcion }}</p>{% endif %}
+    <p class="mt-auto text-sm">{{ servicio.duracion_minutos }} minutos · MXN {{ '%.2f'|format(servicio.precio_centavos / 100) }}</p>
+    <a class="{{ ui.primary }}" href="{{ url_for('paciente_solicitar_cita', servicio=servicio.id) }}">Agendar</a>
+</article>
+{% else %}<p class="text-sm text-[#647570]">Todavía no hay servicios disponibles.</p>{% endfor %}
+</div>
+{% endblock %}

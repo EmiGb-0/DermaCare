@@ -1,5 +1,70 @@
-{% extends "base.html" %}
-
-{% block title %}Solicitud de cita | DermaCare{% endblock %}
-
-{% block content %}{% endblock %}
+{% extends "paciente/base.html" %}
+{% set title = 'Agendar cita' %}
+{% set active = 'paciente_solicitar_cita' %}
+{% set description = 'Elige el servicio, el profesional y el horario.' %}
+{% block patient_content %}
+<div class="grid items-start gap-6 lg:grid-cols-[1.7fr_1fr]">
+<div class="{{ ui.card }}">
+    <h2 class="mb-4 text-lg font-semibold">{{ 'Reprogramar cita' if cita else 'Selecciona tu cita' }}</h2>
+    <form method="get" class="mb-6 flex items-end gap-3">
+        {% if cita %}<input type="hidden" name="cita" value="{{ cita.id }}">{% endif %}
+        <label class="flex-1 text-sm">Servicio
+            <select name="servicio" class="{{ ui.field }}" required>
+                <option value="">Selecciona</option>
+                {% for s in servicios %}<option value="{{ s.id }}" {% if servicio and servicio.id == s.id %}selected{% endif %}>{{ s.nombre }}</option>{% endfor %}
+            </select>
+        </label>
+        <button class="{{ ui.secondary }}">Elegir servicio</button>
+    </form>
+    {% if servicio %}
+    <form method="get" class="space-y-4">
+        <input type="hidden" name="servicio" value="{{ servicio.id }}">
+        {% if cita %}<input type="hidden" name="cita" value="{{ cita.id }}">{% endif %}
+        <label class="block text-sm">Dermatólogo
+            <select name="profesional" class="{{ ui.field }}" required>
+                <option value="">Selecciona</option>
+                {% for p in profesionales %}<option value="{{ p.id }}" {% if profesional and profesional.id == p.id %}selected{% endif %}>{{ p.nombre }}</option>{% endfor %}
+            </select>
+        </label>
+        <label class="block text-sm">Clínica
+            <select name="clinica" class="{{ ui.field }}" required>
+                <option value="">Selecciona</option>
+                {% for c in clinicas %}<option value="{{ c.id }}" {% if clinica and clinica.id == c.id %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
+            </select>
+        </label>
+        <label class="block text-sm">Fecha
+            <input type="date" name="fecha" value="{{ fecha }}" min="{{ hoy }}" max="{{ fecha_limite }}" required class="{{ ui.field }}">
+        </label>
+        <button class="{{ ui.secondary }}">Consultar horarios</button>
+        {% if not profesionales or not clinicas %}<p class="text-sm text-[#647570]">La clínica aún no ha configurado la disponibilidad para este servicio.</p>{% endif %}
+    </form>
+    {% endif %}
+</div>
+<div class="{{ ui.card }}">
+    <h2 class="mb-4 text-lg font-semibold">Resumen de tu cita</h2>
+    {% if horarios %}
+    <dl class="mb-5 space-y-3">
+        {{ ui.datum('Servicio', servicio.nombre) }}{{ ui.datum('Profesional', profesional.nombre) }}
+        {{ ui.datum('Clínica', clinica.nombre) }}{{ ui.datum('Fecha', fecha) }}
+    </dl>
+    <form method="post" class="space-y-4">
+        {{ ui.csrf() }}
+        {% if cita %}<input type="hidden" name="cita" value="{{ cita.id }}">{% endif %}
+        <input type="hidden" name="servicio" value="{{ servicio.id }}">
+        <input type="hidden" name="profesional" value="{{ profesional.id }}">
+        <input type="hidden" name="clinica" value="{{ clinica.id }}">
+        <input type="hidden" name="fecha" value="{{ fecha }}">
+        <label class="block text-sm">Horario disponible
+            <select name="horario" class="{{ ui.field }}" required>
+                <option value="">Selecciona</option>
+                {% for hora in horarios %}<option>{{ hora }}</option>{% endfor %}
+            </select>
+        </label>
+        <label class="block text-sm">Motivo (opcional)<textarea class="{{ ui.field }}" name="motivo" maxlength="500">{{ motivo }}</textarea></label>
+        <button class="{{ ui.primary }} w-full">{{ 'Solicitar reprogramación' if cita else 'Solicitar cita' }}</button>
+    </form>
+    {% elif completa %}<p class="text-sm text-[#647570]">No hay horarios disponibles para esa fecha. Puedes consultar otro día dentro de los próximos 90 días.</p>
+    {% else %}<p class="text-sm text-[#647570]">Consulta los horarios para continuar.</p>{% endif %}
+</div>
+</div>
+{% endblock %}

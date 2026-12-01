@@ -1,5 +1,7 @@
-{% extends "base.html" %}
-
-{% block title %}Iniciar sesión | DermaCare{% endblock %}
-
-{% block content %}{% endblock %}
+{% extends "auth.html" %}
+{% set heading = 'Iniciar sesión' %}
+{% block auth_fields %}
+{{ ui.input('correo', 'Correo electrónico', request.form.get('correo', ''), 'email', 254, 'username', patron='[^@]+@[^@]+[.][^@]+', ayuda='Ingresa un correo con un dominio válido.') }}
+{{ ui.input('contrasena', 'Contraseña', '', 'password', 128, 'current-password') }}
+{% endblock %}
+{% block auth_link %}<a href="{{ url_for('register') }}" class="font-semibold text-[#176b66] hover:underline">Crear cuenta</a>{% endblock %}

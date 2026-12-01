@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "paciente/ui.html" as ui %}
+{% block title %}{{ heading }} | DermaCare{% endblock %}
+{% block content %}
+<script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js"></script>
+<section class="grid min-h-screen place-items-center bg-[#f7f9f8] px-4 py-8 text-[#1d2a30]">
+    <div class="{{ ui.card }} w-full max-w-md sm:p-8">
+        <p class="text-[26px] font-semibold text-[#176b66]">DermaCare</p>
+        <p class="mt-1 text-xs text-[#647570]">Portal del paciente</p>
+        <h1 class="mt-5 text-[28px] font-semibold">{{ heading }}</h1>
+        <p class="mb-5 mt-2 text-sm text-[#647570]">Todos los campos son obligatorios.</p>
+        {{ ui.avisos(get_flashed_messages(with_categories=true)) }}
+        <form method="post" class="space-y-4">
+            {{ ui.csrf() }}
+            {% block auth_fields %}{% endblock %}
+            <button class="{{ ui.primary }} w-full justify-center">{{ heading }}</button>
+        </form>
+        <p class="mt-5 border-t border-[#e4ebe8] pt-5 text-center text-sm">{% block auth_link %}{% endblock %}</p>
+    </div>
+</section>
+{{ ui.alertas() }}
+{% endblock %}

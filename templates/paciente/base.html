@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% import "paciente/ui.html" as ui %}{% from "paciente/ui.html" import icon %}
+{% set navigation = [
+    ('paciente_inicio', 'Inicio', '00712', '8efad'),
+    ('paciente_servicios', 'Servicios', '265c1', '8cb18'),
+    ('paciente_solicitar_cita', 'Agendar cita', '0cb21', '4903e'),
+    ('paciente_citas', 'Mis citas', '0cb21', '4903e'),
+    ('paciente_tratamientos', 'Tratamientos', 'e378b', '2845d'),
+    ('paciente_perfil', 'Mi perfil', '77e3c', '234bd')
+] %}
+{% block title %}{{ title }} | DermaCare{% endblock %}
+{% block content %}
+<script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js"></script>
+<div class="min-h-screen bg-[#f7f9f8] text-[#1d2a30] font-[Inter,system-ui,sans-serif] md:grid md:grid-cols-[240px_minmax(0,1fr)]">
+    <aside class="flex flex-col border-b border-[#e4ebe8] bg-white md:sticky md:top-0 md:h-screen md:border-r md:border-b-0">
+        <div class="px-7 pt-6 pb-4 md:pt-8 md:pb-11">
+            <a href="{{ url_for('paciente_inicio') }}" class="text-[26px] font-semibold text-[#176b66]">DermaCare</a>
+            <p class="mt-1 text-[9px] text-[#647570] uppercase">Gestión dermatológica</p>
+        </div>
+        <nav aria-label="Área personal" class="px-4 pb-3">
+            <p class="hidden px-2 pb-4 text-[10px] font-semibold uppercase text-[#647570] md:block">Área personal</p>
+            <ul class="flex flex-wrap gap-1 md:flex-col md:gap-2">
+                {% for endpoint, label, normal, selected in navigation %}
+                    <li>
+                        <a href="{{ url_for(endpoint) }}" {% if active == endpoint %}aria-current="{{ 'location' if request.endpoint != endpoint else 'page' }}"{% endif %}
+                           class="flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm md:px-4 {% if active == endpoint %}bg-[#eaf4f0] font-semibold text-[#176b66]{% else %}text-[#647570] hover:bg-[#f7f9f8]{% endif %}">
+                            {{ icon(selected if active == endpoint else normal) }} {{ label }}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </nav>
+        <div class="mx-6 mt-auto hidden border-t border-[#e4ebe8] py-6 text-xs md:block">
+            <p class="text-sm font-medium">Clínica DermaCare</p>
+            <p class="mt-1 text-[#647570]">Portal del paciente</p>
+            <form method="post" action="{{ url_for('logout') }}">{{ ui.csrf() }}<button class="mt-2 cursor-pointer rounded px-3 py-2 text-sm text-[#176b66] hover:bg-[#eaf4f0]">Cerrar sesión</button></form>
+        </div>
+    </aside>
+    <div class="min-w-0">
+        <header class="flex min-h-[88px] items-center justify-between gap-3 border-b border-[#e4ebe8] bg-white px-4 md:px-8">
+            <p class="text-xl font-semibold">{{ section_title|default(title) }}</p>
+            <div class="flex items-center gap-4">
+                                <details class="relative border-l border-[#e4ebe8] pl-4">
+                    <summary class="flex cursor-pointer list-none items-center gap-3 rounded-lg">
+                        <span class="grid size-10 place-items-center rounded-full bg-[#eaf4f0]">{{ icon('234bd') }}</span>
+                        <span><span class="block text-sm font-medium">{{ g.paciente.nombre }} {{ g.paciente.apellidos }}</span><span class="block text-xs text-[#647570]">Paciente</span></span>
+                        {{ icon('99bf4', 'size-3') }}
+                    </summary>
+                    <div class="absolute right-0 z-10 mt-3 w-40 rounded-xl border border-[#e4ebe8] bg-white p-2 text-sm shadow-sm">
+                        <a class="block rounded px-3 py-2 hover:bg-[#eaf4f0]" href="{{ url_for('paciente_perfil') }}">Mi perfil</a>
+                        <form method="post" action="{{ url_for('logout') }}">{{ ui.csrf() }}<button class="mt-2 cursor-pointer rounded px-3 py-2 text-sm text-[#176b66] hover:bg-[#eaf4f0]">Cerrar sesión</button></form>
+                    </div>
+                </details>
+            </div>
+        </header>
+        <section aria-labelledby="patient-heading" class="px-4 pt-8 pb-8 md:px-8 md:pt-9">
+            <div class="mb-8 flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <h1 id="patient-heading" class="text-[28px] leading-tight font-semibold">{{ heading|default(title) }}</h1>
+                    <p class="mt-2 text-sm text-[#647570]">{{ description }}</p>
+                </div>
+                {% block page_action %}{% endblock %}
+            </div>
+            {{ ui.avisos(get_flashed_messages(with_categories=true)) }}
+            {% block patient_content %}{% endblock %}
+        </section>
+    </div>
+</div>
+{{ ui.alertas() }}
+{% endblock %}

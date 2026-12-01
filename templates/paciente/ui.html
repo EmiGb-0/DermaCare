@@ -1,0 +1,133 @@
+{% set card = 'rounded-[13px] border border-[#e4ebe8] bg-white p-6' %}
+{% set primary = 'inline-flex min-h-[42px] cursor-pointer items-center rounded-lg bg-[#176b66] px-4 py-2 text-sm font-medium text-white hover:bg-[#115751]' %}
+{% set secondary = 'inline-flex min-h-[42px] cursor-pointer items-center rounded-lg border border-[#e4ebe8] bg-white px-4 py-2 text-sm font-medium text-[#176b66] hover:bg-[#eaf4f0]' %}
+{% set field = 'mt-2 min-h-[44px] w-full rounded-lg border border-[#e4ebe8] bg-white px-3 py-2 text-sm aria-invalid:border-red-600' %}
+{% set caption = 'mt-8 text-sm text-[#647570]' %}
+{% set muted = 'text-xs text-[#647570]' %}
+{% macro icon(name, size='size-5') %}
+    <img src="{{ url_for('paciente_icono', nombre=name) }}" alt="" class="{{ size }} shrink-0 object-contain">
+{% endmacro %}
+{% macro badge(label) %}
+    <span data-status class="inline-block rounded-md px-3 py-1.5 text-xs {% if label == 'Pendiente' %}bg-[#fdf3dd] text-[#80510d]{% elif label in ['Confirmada', 'En curso'] %}bg-[#eaf4f0] text-[#176b66]{% else %}bg-[#edf2ef] text-[#425750]{% endif %}">{{ label }}</span>
+{% endmacro %}
+{% macro datum(label, value) %}
+    <div><dt class="mb-2 text-xs text-[#647570]">{{ label }}</dt><dd class="text-sm">{{ value }}</dd></div>
+{% endmacro %}
+{% macro tabs(current) %}
+<nav aria-label="Vistas de citas" class="mb-6 flex gap-8 border-b border-[#e4ebe8] text-sm">
+    {% for endpoint, label in [('paciente_citas', 'Próximas citas'), ('paciente_historial_citas', 'Historial de citas')] %}
+        <a href="{{ url_for(endpoint) }}" {% if endpoint == current %}aria-current="page"{% endif %}
+           class="border-b-[3px] pb-3 pr-4 {% if endpoint == current %}border-[#176b66] font-semibold text-[#176b66]{% else %}border-transparent text-[#647570] hover:text-[#176b66]{% endif %}">{{ label }}</a>
+    {% endfor %}
+</nav>
+{% endmacro %}
+{% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% endmacro %}
+{% macro avisos(mensajes) %}
+    {% for categoria, mensaje in mensajes %}
+    <p {% if categoria == 'success' %}data-success role="status"{% else %}role="alert"{% endif %} class="mb-4 rounded-lg px-4 py-3 text-sm {% if categoria == 'error' %}bg-red-50 text-red-800{% else %}bg-[#eaf4f0] text-[#176b66]{% endif %}">{{ mensaje }}</p>
+    {% endfor %}
+{% endmacro %}
+{% macro input(nombre, etiqueta, valor='', tipo='text', maximo=100, autocomplete='', obligatorio=true, minimo=None, patron=None, ayuda=None, instruccion=None) %}
+<label class="block text-sm">{{ etiqueta }}
+    <input name="{{ nombre }}" type="{{ tipo }}" value="{{ valor }}" maxlength="{{ maximo }}"
+           {% if minimo %}minlength="{{ minimo }}"{% endif %} {% if obligatorio %}required{% endif %}
+           {% if patron %}pattern="{{ patron }}" data-pattern-message="{{ ayuda }}"{% endif %}
+           {% if instruccion %}aria-describedby="ayuda-{{ nombre }}"{% endif %}
+           {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %} class="{{ field }}">
+    {% if instruccion %}<span id="ayuda-{{ nombre }}" class="mt-1 block text-xs text-[#647570]">{{ instruccion }}</span>{% endif %}
+</label>
+{% endmacro %}
+{% macro personales(datos, hoy) %}
+{{ input('nombre', 'Nombre', datos.get('nombre', ''), 'text', 100, 'given-name') }}
+{{ input('apellidos', 'Apellidos', datos.get('apellidos', ''), 'text', 150, 'family-name') }}
+{{ input('correo', 'Correo electrónico', datos.get('correo', ''), 'email', 254, 'email', patron='[^@]+@[^@]+[.][^@]+', ayuda='Ingresa un correo con un dominio válido.') }}
+{{ input('telefono', 'Teléfono', datos.get('telefono', ''), 'tel', 25, 'tel', patron='[+]?(?:[ \\x28\\x29\\x2D]*[0-9]){10,15}[ \\x28\\x29\\x2D]*', ayuda='Ingresa un teléfono de 10 a 15 dígitos.') }}
+<label class="block text-sm">Fecha de nacimiento
+    <input name="fecha_nacimiento" type="date" value="{{ datos.get('fecha_nacimiento', '') }}" min="1900-01-01" max="{{ hoy }}" required class="{{ field }}" autocomplete="bday">
+</label>
+{% endmacro %}
+{% macro clave_nueva(obligatoria=true) %}
+{{ input('contrasena', 'Nueva contraseña', '', 'password', 128, 'new-password', obligatoria, 8, instruccion='Usa al menos 8 caracteres.') }}
+{{ input('confirmacion', 'Confirmar contraseña', '', 'password', 128, 'new-password', obligatoria, 8) }}
+{% endmacro %}
+{% macro alertas() %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const success = document.querySelector("[data-success]");
+    if (success && window.Swal) {
+        Swal.fire({icon: "success", text: success.textContent, confirmButtonColor: "#176b66"});
+    }
+    for (const form of document.querySelectorAll("form[data-cancel]")) {
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const message = "¿Quieres cancelar esta cita?";
+            const confirmed = window.Swal
+                ? (await Swal.fire({titleText: message, icon: "warning", showCancelButton: true,
+                    confirmButtonText: "Cancelar cita", cancelButtonText: "Volver", focusCancel: true})).isConfirmed
+                : window.confirm(message);
+            if (confirmed) HTMLFormElement.prototype.submit.call(form);
+        });
+    }
+    let nextErrorId = 0;
+    for (const form of document.forms) {
+        const fields = [...form.querySelectorAll('input:not([type="hidden"]), select, textarea')];
+        const messages = new Map();
+        const edited = new Set();
+        for (const field of fields) {
+            if (!field.willValidate) continue;
+            const message = document.createElement("span");
+            message.id = `form-error-${++nextErrorId}`;
+            message.className = "mt-1 block text-xs text-red-700";
+            message.setAttribute("aria-live", "polite");
+            field.insertAdjacentElement("afterend", message);
+            const describedBy = field.getAttribute("aria-describedby");
+            field.setAttribute("aria-describedby", [describedBy, message.id].filter(Boolean).join(" "));
+            messages.set(field, message);
+        }
+
+        const showError = (field) => {
+            const message = messages.get(field);
+            if (!message) return;
+            const invalid = !field.validity.valid;
+            field.setAttribute("aria-invalid", String(invalid));
+            if (!invalid) {
+                message.textContent = "";
+            } else if (field.validity.valueMissing) {
+                message.textContent = field instanceof HTMLSelectElement ? "Selecciona una opción." : "Completa este campo.";
+            } else if (field.validity.typeMismatch && field.type === "email") {
+                message.textContent = "Ingresa un correo válido, por ejemplo nombre@dominio.mx.";
+            } else if (field.validity.tooShort) {
+                message.textContent = "Usa al menos " + field.minLength + " caracteres.";
+            } else {
+                message.textContent = (field.validity.patternMismatch && field.dataset.patternMessage) || field.validationMessage;
+            }
+        };
+        const password = form.elements.namedItem("contrasena");
+        const confirmation = form.elements.namedItem("confirmacion");
+        const currentPassword = form.elements.namedItem("actual");
+        const originallyRequired = Boolean(confirmation?.required);
+        const validatePasswords = () => {
+            if (!password || !confirmation) return;
+            const changing = Boolean(originallyRequired || password.value || confirmation.value || currentPassword?.value);
+            password.required = changing;
+            confirmation.required = changing;
+            if (currentPassword) currentPassword.required = changing;
+            confirmation.setCustomValidity(confirmation.value && password.value !== confirmation.value
+                ? "Las contraseñas deben coincidir."
+                : "");
+        };
+        const validate = (event) => {
+            if (!messages.has(event.target)) return;
+            edited.add(event.target);
+            validatePasswords();
+            for (const field of edited) showError(field);
+        };
+        form.addEventListener("input", validate);
+        form.addEventListener("change", validate);
+        form.addEventListener("focusout", validate);
+        form.addEventListener("invalid", validate, true);
+        validatePasswords();
+    }
+});
+</script>
+{% endmacro %}

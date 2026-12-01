@@ -1,5 +1,16 @@
-{% extends "base.html" %}
-
-{% block title %}Registro | DermaCare{% endblock %}
-
-{% block content %}{% endblock %}
+{% extends "auth.html" %}
+{% set heading = 'Crear cuenta' %}
+{% block auth_fields %}
+{{ ui.personales(datos, hoy) }}
+<label class="block text-sm">Tipo de documento
+    <select name="tipo_documento" class="{{ ui.field }}" required>
+        <option value="">Selecciona</option>
+        {% for tipo in ['CURP', 'INE', 'PASAPORTE', 'OTRO'] %}
+        <option value="{{ tipo }}" {% if datos.get('tipo_documento') == tipo %}selected{% endif %}>{{ tipo }}</option>
+        {% endfor %}
+    </select>
+</label>
+{{ ui.input('numero_documento', 'Número de documento', datos.get('numero_documento', ''), 'text', 64, minimo=3, patron='[A-Za-z0-9\\x2D]{3,64}', ayuda='Usa letras, números o guiones.') }}
+{{ ui.clave_nueva() }}
+{% endblock %}
+{% block auth_link %}<a href="{{ url_for('login') }}" class="font-semibold text-[#176b66] hover:underline">Volver a iniciar sesión</a>{% endblock %}

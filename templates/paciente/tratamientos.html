@@ -1,5 +1,19 @@
-{% extends "base.html" %}
-
-{% block title %}Tratamientos e indicaciones | DermaCare{% endblock %}
-
-{% block content %}{% endblock %}
+{% extends "paciente/base.html" %}
+{% set title = 'Tratamientos e indicaciones' %}
+{% set active = 'paciente_tratamientos' %}
+{% set description = 'Consulta las indicaciones de tus consultas completadas.' %}
+{% block patient_content %}
+<div class="space-y-5">
+{% for tratamiento in tratamientos %}
+<article class="{{ ui.card }}">
+    <div class="flex flex-wrap justify-between gap-3"><h2 class="text-lg font-semibold">{{ tratamiento.nombre }}</h2>{{ ui.badge(estados[tratamiento.estado]) }}</div>
+    <p class="mt-2 text-sm text-[#647570]">{{ tratamiento.servicio }} · {{ tratamiento.fecha_inicio.strftime('%d/%m/%Y') }}</p>
+    <dl class="mt-5 grid gap-4 sm:grid-cols-3">
+        {{ ui.datum('Indicaciones', tratamiento.indicaciones) }}
+        {{ ui.datum('Frecuencia', tratamiento.frecuencia or '—') }}
+        {{ ui.datum('Profesional', tratamiento.profesional or '—') }}
+    </dl>
+</article>
+{% else %}<p class="text-sm text-[#647570]">Todavía no tienes tratamientos registrados.</p>{% endfor %}
+</div>
+{% endblock %}
