@@ -19,15 +19,15 @@
 <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
     <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
         <p class="text-sm text-slate-500">Total usuarios</p>
-        <p class="mt-2 text-2xl font-semibold text-slate-900">1,342</p>
+        <p class="mt-2 text-2xl font-semibold text-slate-900">{{ resumen.total }}</p>
     </div>
     <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
         <p class="text-sm text-slate-500">Activos</p>
-        <p class="mt-2 text-2xl font-semibold text-emerald-600">1,284</p>
+        <p class="mt-2 text-2xl font-semibold text-emerald-600">{{ resumen.activos }}</p>
     </div>
     <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
         <p class="text-sm text-slate-500">Inactivos</p>
-        <p class="mt-2 text-2xl font-semibold text-rose-600">58</p>
+        <p class="mt-2 text-2xl font-semibold text-rose-600">{{ resumen.inactivos }}</p>
     </div>
 </div>
 
@@ -58,29 +58,27 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-                {% set usuarios = [
-                    ('Ana Torres', 'ana.torres@dermacare.com', 'Dermatóloga', 'Activo', '12 Mar 2026', 'bg-violet-50 text-violet-700'),
-                    ('Luis Méndez', 'luis.mendez@dermacare.com', 'Dermatólogo', 'Activo', '28 Feb 2026', 'bg-violet-50 text-violet-700'),
-                    ('María González', 'maria.gonzalez@correo.com', 'Paciente', 'Activo', '05 Abr 2026', 'bg-sky-50 text-sky-700'),
-                    ('Carlos Ramírez', 'carlos.ramirez@correo.com', 'Paciente', 'Inactivo', '19 Ene 2026', 'bg-sky-50 text-sky-700'),
-                    ('Sofía Vargas', 'sofia.vargas@dermacare.com', 'Administradora', 'Activo', '02 Nov 2025', 'bg-teal-50 text-teal-700')
-                ] %}
-                {% for nombre, correo, rol, estado, fecha, rol_color in usuarios %}
+                {% for u in usuarios %}
                 <tr class="hover:bg-slate-50/70">
                     <td class="px-6 py-4">
                         <div class="flex items-center gap-3">
-                            <span class="grid place-items-center w-9 h-9 rounded-full bg-teal-100 text-teal-700 text-xs font-bold">{{ nombre[:2]|upper }}</span>
-                            <span class="font-medium text-slate-800">{{ nombre }}</span>
+                            <span class="grid place-items-center w-9 h-9 rounded-full bg-teal-100 text-teal-700 text-xs font-bold">{{ (u.nombre[:1] ~ u.apellidos[:1])|upper }}</span>
+                            <span class="font-medium text-slate-800">{{ u.nombre }} {{ u.apellidos }}</span>
                         </div>
                     </td>
-                    <td class="px-6 py-4 text-slate-500">{{ correo }}</td>
-                    <td class="px-6 py-4"><span class="text-xs font-medium px-2.5 py-1 rounded-full {{ rol_color }}">{{ rol }}</span></td>
+                    <td class="px-6 py-4 text-slate-500">{{ u.correo }}</td>
                     <td class="px-6 py-4">
-                        <span class="inline-flex items-center gap-1.5 text-xs font-medium {{ 'text-emerald-700' if estado == 'Activo' else 'text-rose-700' }}">
-                            <span class="w-1.5 h-1.5 rounded-full {{ 'bg-emerald-500' if estado == 'Activo' else 'bg-rose-500' }}"></span>{{ estado }}
+                        <span class="text-xs font-medium px-2.5 py-1 rounded-full
+                            {% if 'Admin' in u.rol %}bg-teal-50 text-teal-700{% elif 'Derm' in u.rol %}bg-violet-50 text-violet-700{% else %}bg-sky-50 text-sky-700{% endif %}">
+                            {{ u.rol }}
                         </span>
                     </td>
-                    <td class="px-6 py-4 text-slate-500">{{ fecha }}</td>
+                    <td class="px-6 py-4">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-medium {{ 'text-emerald-700' if u.estado_cuenta|lower == 'activo' else 'text-rose-700' }}">
+                            <span class="w-1.5 h-1.5 rounded-full {{ 'bg-emerald-500' if u.estado_cuenta|lower == 'activo' else 'bg-rose-500' }}"></span>{{ u.estado_cuenta|capitalize }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-slate-500">{{ u.fecha_registro|fecha_corta }}</td>
                     <td class="px-6 py-4 text-right">
                         <div class="inline-flex gap-1">
                             <button class="p-2 rounded-lg text-slate-400 hover:bg-teal-50 hover:text-teal-600" aria-label="Editar">
@@ -92,13 +90,17 @@
                         </div>
                     </td>
                 </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="px-6 py-10 text-center text-sm text-slate-400">No hay usuarios registrados.</td>
+                </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 
     <div class="flex items-center justify-between px-6 py-4 border-t border-slate-100 text-sm text-slate-500">
-        <span>Mostrando 5 de 1,342 usuarios</span>
+        <span>Mostrando {{ usuarios|length }} de {{ resumen.total }} usuarios</span>
         <div class="flex gap-1">
             <button class="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-400">Anterior</button>
             <button class="px-3 py-1.5 rounded-lg bg-teal-600 text-white">1</button>

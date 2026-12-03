@@ -1,5 +1,80 @@
 {% extends "base.html" %}
 
-{% block title %}Registro | DermaCare{% endblock %}
+{% block title %}Registro de paciente | DermaCare{% endblock %}
 
-{% block content %}{% endblock %}
+{% block content %}
+<div class="min-h-screen flex items-center justify-center p-6">
+    <div class="w-full max-w-2xl">
+        <div class="flex items-center gap-3 mb-8">
+            <div class="grid place-items-center w-11 h-11 rounded-xl bg-teal-500 text-white">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/>
+                </svg>
+            </div>
+            <div>
+                <p class="text-lg font-bold text-slate-900">DermaCare</p>
+                <p class="text-xs text-slate-400 uppercase tracking-widest">Registro de paciente</p>
+            </div>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm">
+            <h2 class="text-xl font-semibold text-slate-900">Crea tu cuenta</h2>
+            <p class="mt-1 text-sm text-slate-500">Completa tus datos para agendar citas en la clínica.</p>
+
+            <form method="post" action="{{ url_for('register') }}" class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">Nombre</span>
+                    <input type="text" name="nombre" required
+                           class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100">
+                </label>
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">Apellidos</span>
+                    <input type="text" name="apellidos" required
+                           class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100">
+                </label>
+                <label class="block sm:col-span-2">
+                    <span class="text-sm font-medium text-slate-700">Correo electrónico</span>
+                    <input type="email" name="correo" required autocomplete="email"
+                           class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100">
+                </label>
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">Contraseña</span>
+                    <input type="password" name="password" required autocomplete="new-password"
+                           class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100">
+                </label>
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">Teléfono</span>
+                    <input type="tel" name="telefono" placeholder="987 654 321"
+                           class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100">
+                </label>
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">Tipo de documento</span>
+                    <select name="tipo_documento"
+                            class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100">
+                        <option value="DNI">DNI</option>
+                        <option value="Pasaporte">Pasaporte</option>
+                        <option value="Cédula">Cédula</option>
+                    </select>
+                </label>
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">Número de documento</span>
+                    <input type="text" name="numero_documento" required
+                           class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100">
+                </label>
+                <label class="block sm:col-span-2">
+                    <span class="text-sm font-medium text-slate-700">Fecha de nacimiento</span>
+                    <input type="date" name="fecha_nacimiento" required
+                           class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100">
+                </label>
+
+                <div class="sm:col-span-2 flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+                    <a href="{{ url_for('login') }}" class="text-sm font-medium text-slate-500 hover:text-slate-700">← Volver al inicio de sesión</a>
+                    <button type="submit" class="w-full sm:w-auto rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium px-6 py-2.5 shadow-sm shadow-teal-200 transition">
+                        Crear cuenta
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

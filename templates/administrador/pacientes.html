@@ -19,15 +19,15 @@
 <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
     <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
         <p class="text-sm text-slate-500">Pacientes registrados</p>
-        <p class="mt-2 text-2xl font-semibold text-slate-900">1,284</p>
+        <p class="mt-2 text-2xl font-semibold text-slate-900">{{ resumen.registrados }}</p>
     </div>
     <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
         <p class="text-sm text-slate-500">Nuevos este mes</p>
-        <p class="mt-2 text-2xl font-semibold text-teal-600">+64</p>
+        <p class="mt-2 text-2xl font-semibold text-teal-600">+{{ resumen.nuevos_mes }}</p>
     </div>
     <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
         <p class="text-sm text-slate-500">Con tratamiento activo</p>
-        <p class="mt-2 text-2xl font-semibold text-sky-600">312</p>
+        <p class="mt-2 text-2xl font-semibold text-sky-600">{{ resumen.en_tratamiento }}</p>
     </div>
 </div>
 
@@ -53,33 +53,30 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-                {% set pacientes = [
-                    ('María González', '12345678', '987 654 321', '18 Nov 2026', 'Activo'),
-                    ('Carlos Ramírez', '87654321', '912 345 678', '15 Nov 2026', 'Activo'),
-                    ('Lucía Fernández', '45678912', '998 112 233', '10 Nov 2026', 'En tratamiento'),
-                    ('Jorge Pérez', '23456789', '944 556 677', '02 Nov 2026', 'Activo'),
-                    ('Valeria Ruiz', '11223344', '933 221 445', '28 Oct 2026', 'Inactivo')
-                ] %}
-                {% for nombre, doc, tel, cita, estado in pacientes %}
+                {% for p in pacientes %}
                 <tr class="hover:bg-slate-50/70">
                     <td class="px-6 py-4">
                         <div class="flex items-center gap-3">
-                            <span class="grid place-items-center w-9 h-9 rounded-full bg-teal-100 text-teal-700 text-xs font-bold">{{ nombre[:2]|upper }}</span>
-                            <span class="font-medium text-slate-800">{{ nombre }}</span>
+                            <span class="grid place-items-center w-9 h-9 rounded-full bg-teal-100 text-teal-700 text-xs font-bold">{{ (p.nombre[:1] ~ p.apellidos[:1])|upper }}</span>
+                            <span class="font-medium text-slate-800">{{ p.nombre }} {{ p.apellidos }}</span>
                         </div>
                     </td>
-                    <td class="px-6 py-4 text-slate-500">{{ doc }}</td>
-                    <td class="px-6 py-4 text-slate-500">{{ tel }}</td>
-                    <td class="px-6 py-4 text-slate-500">{{ cita }}</td>
+                    <td class="px-6 py-4 text-slate-500">{{ p.numero_documento }}</td>
+                    <td class="px-6 py-4 text-slate-500">{{ p.telefono or '—' }}</td>
+                    <td class="px-6 py-4 text-slate-500">{{ p.ultima_cita|fecha_corta }}</td>
                     <td class="px-6 py-4">
                         <span class="text-xs font-medium px-2.5 py-1 rounded-full
-                            {% if estado == 'Activo' %}bg-emerald-50 text-emerald-700{% elif estado == 'En tratamiento' %}bg-sky-50 text-sky-700{% else %}bg-slate-100 text-slate-600{% endif %}">
-                            {{ estado }}
+                            {% if p.estado == 'Activo' %}bg-emerald-50 text-emerald-700{% elif p.estado == 'En tratamiento' %}bg-sky-50 text-sky-700{% else %}bg-slate-100 text-slate-600{% endif %}">
+                            {{ p.estado }}
                         </span>
                     </td>
                     <td class="px-6 py-4 text-right">
                         <a href="/administrador/citas" class="text-sm font-medium text-teal-600 hover:text-teal-700">Ver historial</a>
                     </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="px-6 py-10 text-center text-sm text-slate-400">No hay pacientes registrados.</td>
                 </tr>
                 {% endfor %}
             </tbody>

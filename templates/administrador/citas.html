@@ -20,13 +20,13 @@
 </div>
 
 <div class="grid grid-cols-1 sm:grid-cols-4 gap-5 mb-6">
-    {% set resumen = [
-        ('Total citas', '38', 'text-slate-900'),
-        ('Confirmadas', '24', 'text-emerald-600'),
-        ('Pendientes', '9', 'text-amber-600'),
-        ('Canceladas', '5', 'text-rose-600')
+    {% set resumen_citas = [
+        ('Total citas', resumen.total, 'text-slate-900'),
+        ('Confirmadas', resumen.confirmadas, 'text-emerald-600'),
+        ('Pendientes', resumen.pendientes, 'text-amber-600'),
+        ('Canceladas', resumen.canceladas, 'text-rose-600')
     ] %}
-    {% for label, valor, color in resumen %}
+    {% for label, valor, color in resumen_citas %}
     <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
         <p class="text-sm text-slate-500">{{ label }}</p>
         <p class="mt-2 text-2xl font-semibold {{ color }}">{{ valor }}</p>
@@ -41,7 +41,8 @@
             <option>Todos los estados</option><option>Confirmada</option><option>Pendiente</option><option>Cancelada</option>
         </select>
         <select class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-600 outline-none">
-            <option>Todos los dermatólogos</option><option>Dra. Ana Torres</option><option>Dr. Luis Méndez</option><option>Dra. Sofía Vargas</option>
+            <option>Todos los dermatólogos</option>
+            {% for d in dermatologos %}<option>Dra. {{ d.nombre }}</option>{% endfor %}
         </select>
     </div>
     <div class="overflow-x-auto">
@@ -57,23 +58,25 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-                {% set citas = [
-                    ('24 Nov, 09:00', 'María González', 'Dra. Ana Torres', 'Control de acné', 'Confirmada', 'bg-emerald-50 text-emerald-700'),
-                    ('24 Nov, 09:30', 'Carlos Ramírez', 'Dr. Luis Méndez', 'Revisión de lunares', 'Pendiente', 'bg-amber-50 text-amber-700'),
-                    ('24 Nov, 10:15', 'Lucía Fernández', 'Dra. Ana Torres', 'Consulta general', 'Confirmada', 'bg-emerald-50 text-emerald-700'),
-                    ('24 Nov, 11:00', 'Jorge Pérez', 'Dra. Sofía Vargas', 'Tratamiento láser', 'Cancelada', 'bg-rose-50 text-rose-700'),
-                    ('25 Nov, 08:45', 'Valeria Ruiz', 'Dr. Luis Méndez', 'Control post-tratamiento', 'Confirmada', 'bg-emerald-50 text-emerald-700')
-                ] %}
-                {% for fecha, paciente, medico, motivo, estado, color in citas %}
+                {% for c in citas %}
                 <tr class="hover:bg-slate-50/70">
-                    <td class="px-6 py-4 whitespace-nowrap font-medium text-slate-800">{{ fecha }}</td>
-                    <td class="px-6 py-4 text-slate-700">{{ paciente }}</td>
-                    <td class="px-6 py-4 text-slate-500">{{ medico }}</td>
-                    <td class="px-6 py-4 text-slate-500">{{ motivo }}</td>
-                    <td class="px-6 py-4"><span class="text-xs font-medium px-2.5 py-1 rounded-full {{ color }}">{{ estado }}</span></td>
+                    <td class="px-6 py-4 whitespace-nowrap font-medium text-slate-800">{{ c.fecha_inicio|fecha_hora }}</td>
+                    <td class="px-6 py-4 text-slate-700">{{ c.paciente }}</td>
+                    <td class="px-6 py-4 text-slate-500">Dra. {{ c.medico }}</td>
+                    <td class="px-6 py-4 text-slate-500">{{ c.motivo or c.servicio }}</td>
+                    <td class="px-6 py-4">
+                        <span class="text-xs font-medium px-2.5 py-1 rounded-full
+                            {% if c.estado == 'Confirmada' %}bg-emerald-50 text-emerald-700{% elif c.estado == 'Pendiente' %}bg-amber-50 text-amber-700{% else %}bg-rose-50 text-rose-700{% endif %}">
+                            {{ c.estado }}
+                        </span>
+                    </td>
                     <td class="px-6 py-4 text-right">
                         <button class="text-sm font-medium text-teal-600 hover:text-teal-700">Gestionar</button>
                     </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="px-6 py-10 text-center text-sm text-slate-400">No hay citas registradas.</td>
                 </tr>
                 {% endfor %}
             </tbody>

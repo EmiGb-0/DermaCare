@@ -20,9 +20,9 @@
 
 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-6">
     {% set kpis = [
-        ('Citas atendidas', '486', '+14%'),
-        ('Nuevos pacientes', '64', '+9%'),
-        ('Ingresos', 'S/ 24,580', '+8%'),
+        ('Citas atendidas', citas_totales, '+14%'),
+        ('Nuevos pacientes', nuevos_pacientes, '+9%'),
+        ('Ingresos', ingresos|moneda, '+8%'),
         ('Satisfacción', '96%', '+2%')
     ] %}
     {% for label, valor, cambio in kpis %}
@@ -39,22 +39,19 @@
         <h3 class="font-semibold text-slate-900">Citas por especialidad</h3>
         <p class="text-xs text-slate-400 mt-0.5">Distribución del mes</p>
         <div class="mt-6 space-y-4">
-            {% set filas = [
-                ('Dermatología clínica', 82, 'bg-teal-500'),
-                ('Dermatología estética', 64, 'bg-sky-500'),
-                ('Dermatología pediátrica', 48, 'bg-violet-500'),
-                ('Cirugía dermatológica', 35, 'bg-amber-500')
-            ] %}
-            {% for nombre, valor, color in filas %}
+            {% set colores = ['bg-teal-500', 'bg-sky-500', 'bg-violet-500', 'bg-amber-500'] %}
+            {% for fila in especialidades %}
             <div>
                 <div class="flex justify-between text-sm mb-1.5">
-                    <span class="text-slate-600">{{ nombre }}</span>
-                    <span class="font-medium text-slate-800">{{ valor }}%</span>
+                    <span class="text-slate-600">{{ fila.nombre }}</span>
+                    <span class="font-medium text-slate-800">{{ fila.porcentaje }}%</span>
                 </div>
                 <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
-                    <div class="h-full rounded-full {{ color }}" style="width: {{ valor }}%"></div>
+                    <div class="h-full rounded-full {{ colores[loop.index0 % colores|length] }}" style="width: {{ fila.porcentaje }}%"></div>
                 </div>
             </div>
+            {% else %}
+            <p class="text-sm text-slate-400">Sin datos de citas por especialidad.</p>
             {% endfor %}
         </div>
     </section>
@@ -63,17 +60,13 @@
         <h3 class="font-semibold text-slate-900">Servicios más solicitados</h3>
         <p class="text-xs text-slate-400 mt-0.5">Ranking de reservas</p>
         <div class="mt-6 space-y-3">
-            {% set top = [
-                ('Consulta dermatológica', '186 citas'),
-                ('Tratamiento de acné', '124 citas'),
-                ('Láser y luz pulsada', '89 citas'),
-                ('Control pediátrico', '57 citas')
-            ] %}
-            {% for nombre, citas in top %}
+            {% for servicio in top_servicios %}
             <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50">
-                <span class="text-sm text-slate-700">{{ nombre }}</span>
-                <span class="text-sm font-semibold text-teal-600">{{ citas }}</span>
+                <span class="text-sm text-slate-700">{{ servicio.nombre }}</span>
+                <span class="text-sm font-semibold text-teal-600">{{ servicio.total }} citas</span>
             </div>
+            {% else %}
+            <p class="text-sm text-slate-400">Sin datos de reservas.</p>
             {% endfor %}
         </div>
     </section>
