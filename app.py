@@ -3,8 +3,9 @@ import os
 from pathlib import Path
 import re
 from secrets import compare_digest, token_urlsafe
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+import click
 from flask import Flask, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
 from flask_mysqldb import MySQL
 from MySQLdb import IntegrityError, OperationalError
@@ -48,10 +49,11 @@ app.jinja_env.globals.update(csrf_token=csrf_token, estados=ESTADOS)
 
 
 @app.before_request
-def cargar_paciente():
+def cargar_sesion():
     endpoint = request.endpoint or ""
     privada = endpoint.startswith("paciente_") and endpoint != "paciente_icono"
-    if not privada and endpoint not in {"login", "register", "logout"}:
+    administrativa = endpoint.startswith("administrador_")
+    if not (privada or administrativa or endpoint in {"login", "register", "logout"}):
         return
     if not app.secret_key:
         abort(503, description="Configura DERMACARE_SECRET_KEY.")
@@ -60,12 +62,21 @@ def cargar_paciente():
         if not token or not compare_digest(token.encode(), request.form.get("_csrf", "").encode()):
             abort(400, description="El formulario caducó. Recarga la página.")
     g.paciente = None
+    g.usuario = None
     if session.get("id"):
-        g.paciente = consultar("""
-            SELECT p.id, p.usuario_id, p.telefono, p.fecha_nacimiento, u.nombre, u.apellidos, u.correo, u.hash_contrasena
-            FROM paciente p JOIN usuario u ON u.id = p.usuario_id
-            WHERE u.id = %s AND u.rol = 'paciente' AND u.estado = 'activo'
+        g.usuario = consultar("""
+            SELECT u.id AS usuario_id, u.nombre, u.apellidos, u.rol, u.correo, u.hash_contrasena,
+                   p.id, p.telefono, p.fecha_nacimiento
+            FROM usuario u LEFT JOIN paciente p ON p.usuario_id = u.id
+            WHERE u.id = %s AND u.estado = 'activo'
         """, (session["id"],), uno=True)
+        if g.usuario and g.usuario["rol"] == "paciente" and g.usuario["id"]:
+            g.paciente = g.usuario
+    if administrativa:
+        if not g.usuario:
+            return redirect(url_for("login"))
+        if g.usuario["rol"] != "administrador":
+            abort(403)
     if privada and g.paciente is None:
         return redirect(url_for("login"))
 
@@ -73,7 +84,8 @@ def cargar_paciente():
 @app.after_request
 def evitar_cache_privada(response):
     endpoint = request.endpoint or ""
-    if endpoint in {"login", "register", "logout"} or (endpoint.startswith("paciente_") and endpoint != "paciente_icono"):
+    if (endpoint in {"login", "register", "logout"} or endpoint.startswith("administrador_")
+            or (endpoint.startswith("paciente_") and endpoint != "paciente_icono")):
         response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -87,6 +99,8 @@ def error_mysql(error):
 @app.route("/", methods=["GET", "POST"])
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    if g.usuario and g.usuario["rol"] == "administrador":
+        return redirect(url_for("administrador_dashboard"))
     if g.paciente:
         return redirect(url_for("paciente_inicio"))
     if request.method == "POST":
@@ -95,13 +109,16 @@ def login():
         usuario = None
         if 1 <= len(correo) <= 254 and 1 <= len(contrasena) <= 128:
             usuario = consultar("""
-                SELECT u.id, u.hash_contrasena FROM usuario u JOIN paciente p ON p.usuario_id = u.id
-                WHERE u.correo = %s AND u.rol = 'paciente' AND u.estado = 'activo'
+                SELECT u.id, u.hash_contrasena, u.rol FROM usuario u
+                LEFT JOIN paciente p ON p.usuario_id = u.id
+                WHERE u.correo = %s AND u.estado = 'activo'
+                  AND (u.rol = 'administrador' OR (u.rol = 'paciente' AND p.id IS NOT NULL))
             """, (correo,), uno=True)
         if usuario and check_password_hash(usuario["hash_contrasena"], contrasena):
             session.clear()
             session["id"] = usuario["id"]
-            return redirect(url_for("paciente_inicio"), 303)
+            destino = "administrador_dashboard" if usuario["rol"] == "administrador" else "paciente_inicio"
+            return redirect(url_for(destino), 303)
         flash("Correo o contraseña incorrectos.", "error")
     return render_template("login.html")
 
@@ -289,7 +306,7 @@ def paciente_perfil():
     return render_template("paciente/perfil.html", datos=datos, hoy=date.today())
 
 
-def disponibilidad(servicio, profesional_id, clinica, dia, cita_id):
+def disponibilidad(servicio, profesional_id, clinica, dia, cita_id, *, paciente_id=None):
     zona = ZoneInfo(clinica["zona_horaria"])
     hoy = datetime.now(zona).date()
     if not hoy <= dia <= hoy + timedelta(days=90):
@@ -307,7 +324,8 @@ def disponibilidad(servicio, profesional_id, clinica, dia, cita_id):
     ocupadas = consultar("""
         SELECT inicio, fin FROM cita WHERE (dermatologo_id = %s OR paciente_id = %s)
         AND estado IN ('pendiente', 'confirmada') AND id <> %s AND inicio < %s AND fin > %s
-    """, (profesional_id, g.paciente["id"], cita_id or 0, utc(medianoche + timedelta(days=1)), utc(medianoche)))
+    """, (profesional_id, paciente_id if paciente_id is not None else g.paciente["id"], cita_id or 0,
+          utc(medianoche + timedelta(days=1)), utc(medianoche)))
     ahora = datetime.now(timezone.utc).replace(tzinfo=None)
     duracion = timedelta(minutes=servicio["duracion_minutos"])
     horarios = {}
@@ -430,41 +448,360 @@ def dermatologo_seguimiento():
     return render_template("dermatologo/seguimiento.html")
 
 # Administrador
+@app.cli.command("crear-admin")
+@click.option("--nombre", prompt=True)
+@click.option("--apellidos", prompt=True)
+@click.option("--correo", prompt=True)
+@click.password_option()
+def crear_admin(nombre, apellidos, correo, password):
+    nombre, apellidos, correo = nombre.strip(), apellidos.strip(), correo.strip().lower()
+    if not (1 <= len(nombre) <= 100 and 1 <= len(apellidos) <= 150
+            and len(correo) <= 254 and re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", correo)
+            and 8 <= len(password) <= 128 and password.strip()):
+        raise click.ClickException("Revisa los datos. La contraseña debe tener de 8 a 128 caracteres.")
+    try:
+        with mysql.connection.cursor() as cursor:
+            cursor.execute("""
+                INSERT INTO usuario (nombre, apellidos, correo, hash_contrasena, rol)
+                VALUES (%s, %s, %s, %s, 'administrador')
+            """, (nombre, apellidos, correo, generate_password_hash(password)))
+    except IntegrityError as error:
+        if error.args[0] != 1062:
+            raise
+        raise click.ClickException("El correo ya está registrado.") from error
+    click.echo("Administrador creado.")
+
+
 @app.get("/administrador")
 def administrador_dashboard():
-    return render_template("administrador/dashboard.html")
+    resumen = consultar("""
+        SELECT (SELECT COUNT(*) FROM paciente p JOIN usuario u ON u.id = p.usuario_id WHERE u.estado = 'activo') AS pacientes,
+               (SELECT COUNT(*) FROM dermatologo d JOIN usuario u ON u.id = d.usuario_id WHERE u.estado = 'activo') AS dermatologos,
+               (SELECT COUNT(*) FROM cita WHERE estado = 'pendiente') AS pendientes,
+               (SELECT COUNT(*) FROM servicio WHERE estado = 'activo') AS servicios
+    """, uno=True)
+    proximas = consultar("""
+        SELECT c.id, c.inicio, c.estado, cl.zona_horaria, s.nombre AS servicio,
+               CONCAT_WS(' ', u.nombre, u.apellidos) AS paciente
+        FROM cita c JOIN paciente p ON p.id = c.paciente_id JOIN usuario u ON u.id = p.usuario_id
+        JOIN clinica cl ON cl.id = c.clinica_id JOIN servicio s ON s.id = c.servicio_id
+        WHERE c.inicio > UTC_TIMESTAMP() AND c.estado IN ('pendiente', 'confirmada')
+        ORDER BY c.inicio LIMIT 8
+    """)
+    for cita in proximas:
+        cita["local"] = cita["inicio"].replace(tzinfo=timezone.utc).astimezone(ZoneInfo(cita["zona_horaria"]))
+    return render_template("administrador/dashboard.html", resumen=resumen, proximas=proximas)
 
 
-@app.get("/administrador/usuarios")
+@app.route("/administrador/usuarios", methods=["GET", "POST"])
 def administrador_usuarios():
-    return render_template("administrador/usuarios.html")
+    if request.method == "POST":
+        usuario_id = request.form.get("usuario_id", type=int)
+        estado = request.form.get("estado")
+        if estado not in {"activo", "inactivo"} or not usuario_id:
+            abort(400)
+        with mysql.connection.cursor() as cursor:
+            cursor.execute("UPDATE usuario SET estado = %s WHERE id = %s AND rol <> 'administrador'", (estado, usuario_id))
+            actualizado = cursor.rowcount == 1
+        flash("Estado actualizado." if actualizado else "No hay cambios en esta cuenta.",
+              "success" if actualizado else "info")
+        destino = "administrador_pacientes" if request.form.get("volver") == "pacientes" else "administrador_usuarios"
+        return redirect(url_for(destino), 303)
+    usuarios = consultar("SELECT id, nombre, apellidos, correo, rol, estado, fecha_registro FROM usuario ORDER BY id DESC")
+    return render_template("administrador/usuarios.html", usuarios=usuarios)
 
 
 @app.get("/administrador/pacientes")
 def administrador_pacientes():
-    return render_template("administrador/pacientes.html")
+    pacientes = consultar("""
+        SELECT p.id, p.tipo_documento, p.numero_documento, p.telefono,
+               u.id AS usuario_id, u.nombre, u.apellidos, u.correo, u.estado,
+               EXISTS(SELECT 1 FROM cita c JOIN consulta co ON co.cita_id = c.id
+                      JOIN diagnostico dg ON dg.consulta_id = co.id JOIN tratamiento t ON t.diagnostico_id = dg.id
+                      WHERE c.paciente_id = p.id AND t.estado = 'en_curso') AS en_tratamiento
+        FROM paciente p JOIN usuario u ON u.id = p.usuario_id ORDER BY u.apellidos, u.nombre, p.id
+    """)
+    return render_template("administrador/pacientes.html", pacientes=pacientes)
 
 
-@app.get("/administrador/dermatologos")
+@app.route("/administrador/dermatologos", methods=["GET", "POST"])
 def administrador_dermatologos():
-    return render_template("administrador/dermatologos.html")
+    dermatologo_id = request.values.get("id", type=int)
+    dermatologo = None
+    if dermatologo_id:
+        dermatologo = consultar("""
+            SELECT d.*, u.nombre, u.apellidos, u.correo FROM dermatologo d
+            JOIN usuario u ON u.id = d.usuario_id WHERE d.id = %s
+        """, (dermatologo_id,), uno=True)
+        if not dermatologo:
+            abort(404)
+    if request.method == "POST":
+        accion = request.form.get("accion")
+        conexion = mysql.connection
+        try:
+            with conexion.cursor() as cursor:
+                if accion == "guardar":
+                    campos = [request.form.get(campo, "").strip() for campo in
+                              ("nombre", "apellidos", "correo", "cedula", "especialidad", "telefono")]
+                    nombre, apellidos, correo, cedula, especialidad, telefono = campos
+                    if not all(1 <= len(v) <= limite for v, limite in zip(campos, (100, 150, 254, 40, 120, 25))):
+                        raise ValueError("Completa los datos del dermatólogo.")
+                    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", correo) or not re.fullmatch(r"\+?[0-9 ()-]{10,25}", telefono):
+                        raise ValueError("Revisa el correo y el teléfono.")
+                    clave = contrasena_nueva() if not dermatologo or request.form.get("contrasena") or request.form.get("confirmacion") else None
+                    conexion.begin()
+                    if dermatologo:
+                        cursor.execute("""
+                            UPDATE usuario SET nombre=%s, apellidos=%s, correo=%s,
+                                hash_contrasena=COALESCE(%s, hash_contrasena) WHERE id=%s
+                        """, (nombre, apellidos, correo, clave, dermatologo["usuario_id"]))
+                        cursor.execute("""
+                            UPDATE dermatologo SET cedula_profesional=%s, especialidad=%s, telefono_profesional=%s WHERE id=%s
+                        """, (cedula, especialidad, telefono, dermatologo_id))
+                    else:
+                        cursor.execute("""
+                            INSERT INTO usuario (nombre, apellidos, correo, hash_contrasena, rol)
+                            VALUES (%s,%s,%s,%s,'dermatologo')
+                        """, (nombre, apellidos, correo, clave))
+                        cursor.execute("""
+                            INSERT INTO dermatologo (usuario_id, cedula_profesional, especialidad, telefono_profesional)
+                            VALUES (%s,%s,%s,%s)
+                        """, (cursor.lastrowid, cedula, especialidad, telefono))
+                        dermatologo_id = cursor.lastrowid
+                    conexion.commit()
+                elif accion == "servicio" and dermatologo:
+                    servicio_id = request.form.get("servicio_id", type=int)
+                    cursor.execute("""
+                        INSERT INTO dermatologo_servicio (dermatologo_id, servicio_id)
+                        SELECT %s, id FROM servicio WHERE id=%s AND estado='activo'
+                    """, (dermatologo_id, servicio_id))
+                    if not cursor.rowcount:
+                        raise ValueError("Selecciona un servicio activo.")
+                elif accion in {"agregar_horario", "quitar_horario"} and dermatologo:
+                    editar_horario(cursor, accion, dermatologo_id=dermatologo_id)
+                else:
+                    abort(400)
+            flash("Cambios guardados.", "success")
+        except (ValueError, IntegrityError) as error:
+            conexion.rollback()
+            flash(str(error) if isinstance(error, ValueError) else "El correo, cédula, servicio u horario ya está registrado.", "error")
+        return redirect(url_for("administrador_dermatologos", id=dermatologo_id), 303)
+    lista = consultar("""
+        SELECT d.id, d.especialidad, d.cedula_profesional, u.nombre, u.apellidos, u.estado
+        FROM dermatologo d JOIN usuario u ON u.id = d.usuario_id ORDER BY u.apellidos, u.nombre
+    """)
+    asignados = consultar("""
+        SELECT s.id, s.nombre, s.estado FROM dermatologo_servicio ds
+        JOIN servicio s ON s.id=ds.servicio_id WHERE ds.dermatologo_id=%s ORDER BY s.nombre
+    """, (dermatologo_id,)) if dermatologo else []
+    horarios = consultar("""
+        SELECT id, dia_semana, LEFT(hora_inicio,5) AS inicio, LEFT(hora_fin,5) AS fin
+        FROM disponibilidad_dermatologo WHERE dermatologo_id=%s ORDER BY dia_semana, hora_inicio
+    """, (dermatologo_id,)) if dermatologo else []
+    return render_template("administrador/dermatologos.html", dermatologos=lista, dermatologo=dermatologo,
+                           servicios=servicios() if dermatologo else [], asignados=asignados, horarios=horarios)
 
 
-@app.get("/administrador/citas")
-def administrador_citas():
-    return render_template("administrador/citas.html")
-
-
-@app.get("/administrador/servicios")
+@app.route("/administrador/servicios", methods=["GET", "POST"])
 def administrador_servicios():
-    return render_template("administrador/servicios.html")
+    servicio_id = request.values.get("id", type=int)
+    if request.method == "POST":
+        nombre = request.form.get("nombre", "").strip()
+        descripcion = request.form.get("descripcion", "").strip()
+        duracion = request.form.get("duracion", type=int)
+        precio = request.form.get("precio", "").strip()
+        estado = request.form.get("estado")
+        try:
+            if not (1 <= len(nombre) <= 120 and len(descripcion) <= 2000 and duracion and 1 <= duracion <= 1440
+                    and re.fullmatch(r"[0-9]{1,9}(?:\.[0-9]{1,2})?", precio) and estado in {"activo", "inactivo"}):
+                raise ValueError("Revisa el nombre, la duración, el precio y el estado.")
+            pesos, _, centavos = precio.partition(".")
+            valores = nombre, descripcion or None, duracion, int(pesos) * 100 + int(centavos.ljust(2, "0")), estado
+            with mysql.connection.cursor() as cursor:
+                if servicio_id:
+                    cursor.execute("""
+                        UPDATE servicio SET nombre=%s, descripcion=%s, duracion_minutos=%s, precio_centavos=%s, estado=%s WHERE id=%s
+                    """, (*valores, servicio_id))
+                else:
+                    cursor.execute("""
+                        INSERT INTO servicio (nombre, descripcion, duracion_minutos, precio_centavos, estado) VALUES (%s,%s,%s,%s,%s)
+                    """, valores)
+            flash("Servicio guardado.", "success")
+        except (ValueError, IntegrityError) as error:
+            flash(str(error) if isinstance(error, ValueError) else "Ya existe un servicio con ese nombre.", "error")
+        return redirect(url_for("administrador_servicios"), 303)
+    catalogo = consultar("SELECT * FROM servicio ORDER BY nombre")
+    seleccionado = next((s for s in catalogo if s["id"] == servicio_id), None)
+    if servicio_id and not seleccionado:
+        abort(404)
+    return render_template("administrador/servicios.html", servicios=catalogo, servicio=seleccionado)
+
+
+DIAS_SEMANA = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
+app.jinja_env.globals.update(dias_semana=DIAS_SEMANA)
+
+
+def editar_horario(cursor, accion, *, clinica_id=None, dermatologo_id=None):
+    if clinica_id:
+        tabla, columna, inicio, fin, entidad_id = "horario_clinica", "clinica_id", "hora_apertura", "hora_cierre", clinica_id
+    else:
+        tabla, columna, inicio, fin, entidad_id = "disponibilidad_dermatologo", "dermatologo_id", "hora_inicio", "hora_fin", dermatologo_id
+    if accion == "quitar_horario":
+        cursor.execute(f"DELETE FROM {tabla} WHERE id=%s AND {columna}=%s",
+                       (request.form.get("horario_id", type=int), entidad_id))
+        return
+    dia = request.form.get("dia", type=int)
+    desde = request.form.get("inicio", "")
+    hasta = request.form.get("fin", "")
+    if not dia or not 1 <= dia <= 7 or not all(re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", h)
+                                               for h in (desde, hasta)) or desde >= hasta:
+        raise ValueError("Selecciona un día y un horario de inicio anterior al de cierre.")
+    cursor.execute(f"INSERT INTO {tabla} ({columna}, dia_semana, {inicio}, {fin}) VALUES (%s,%s,%s,%s)",
+                   (entidad_id, dia, desde, hasta))
+
+
+@app.route("/administrador/configuracion", methods=["GET", "POST"])
+def administrador_configuracion():
+    clinicas = consultar("SELECT * FROM clinica ORDER BY nombre")
+    clinica_id = request.values.get("id", type=int)
+    clinica = next((c for c in clinicas if c["id"] == clinica_id), None)
+    if clinica_id and not clinica:
+        abort(404)
+    if request.method == "POST":
+        accion = request.form.get("accion")
+        try:
+            with mysql.connection.cursor() as cursor:
+                if accion == "guardar":
+                    campos = [request.form.get(campo, "").strip() for campo in
+                              ("nombre", "direccion", "telefono", "correo", "zona_horaria")]
+                    nombre, direccion, telefono, correo, zona = campos
+                    if not all(1 <= len(v) <= limite for v, limite in zip(campos, (150, 255, 25, 254, 64))):
+                        raise ValueError("Completa los datos de la clínica.")
+                    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", correo) or not re.fullmatch(r"\+?[0-9 ()-]{10,25}", telefono):
+                        raise ValueError("Revisa el correo y el teléfono.")
+                    ZoneInfo(zona)
+                    if clinica:
+                        cursor.execute("""
+                            UPDATE clinica SET nombre=%s, direccion=%s, telefono=%s, correo=%s, zona_horaria=%s WHERE id=%s
+                        """, (*campos, clinica_id))
+                    else:
+                        cursor.execute("INSERT INTO clinica (nombre, direccion, telefono, correo, zona_horaria) VALUES (%s,%s,%s,%s,%s)", campos)
+                        clinica_id = cursor.lastrowid
+                elif accion in {"agregar_horario", "quitar_horario"} and clinica:
+                    editar_horario(cursor, accion, clinica_id=clinica_id)
+                else:
+                    abort(400)
+            flash("Cambios guardados.", "success")
+        except ZoneInfoNotFoundError:
+            flash("Ingresa una zona horaria válida, por ejemplo America/Mexico_City.", "error")
+        except (ValueError, IntegrityError) as error:
+            flash(str(error) if isinstance(error, ValueError) else "Ya existe un horario con ese inicio.", "error")
+        return redirect(url_for("administrador_configuracion", id=clinica_id), 303)
+    horarios = consultar("""
+        SELECT id, dia_semana, LEFT(hora_apertura,5) AS inicio, LEFT(hora_cierre,5) AS fin
+        FROM horario_clinica WHERE clinica_id=%s ORDER BY dia_semana, hora_apertura
+    """, (clinica_id,)) if clinica else []
+    return render_template("administrador/configuracion.html", clinicas=clinicas, clinica=clinica, horarios=horarios)
+
+
+@app.route("/administrador/citas", methods=["GET", "POST"])
+def administrador_citas():
+    if request.method == "POST":
+        cita_id = request.form.get("cita_id", type=int)
+        estado = request.form.get("estado")
+        motivo = request.form.get("motivo", "").strip()
+        if not cita_id or estado not in {"confirmada", "cancelada", "no_asistio", "completada"}:
+            abort(400)
+        cita = consultar("SELECT * FROM cita WHERE id=%s", (cita_id,), uno=True)
+        if not cita:
+            abort(404)
+        conexion = mysql.connection
+        conexion.begin()
+        try:
+            consultar("SELECT id FROM paciente WHERE id=%s FOR UPDATE", (cita["paciente_id"],), uno=True)
+            profesional_id = request.form.get("dermatologo_id", cita["dermatologo_id"], type=int)
+            if estado == "confirmada":
+                consultar("SELECT id FROM dermatologo WHERE id=%s FOR UPDATE", (profesional_id,), uno=True)
+            cita = consultar("SELECT * FROM cita WHERE id=%s FOR UPDATE", (cita_id,), uno=True)
+            ahora = datetime.now(timezone.utc).replace(tzinfo=None)
+            if cita["estado"] not in {"pendiente", "confirmada"}:
+                raise ValueError("La cita ya tiene un estado final.")
+            if estado == "confirmada":
+                if cita["estado"] != "pendiente" or cita["inicio"] <= ahora:
+                    raise ValueError("Solo se pueden confirmar citas pendientes y futuras.")
+                habilitado = consultar("""
+                    SELECT 1 FROM dermatologo_servicio ds JOIN dermatologo d ON d.id=ds.dermatologo_id
+                    JOIN usuario u ON u.id=d.usuario_id JOIN servicio s ON s.id=ds.servicio_id
+                    WHERE d.id=%s AND s.id=%s AND u.estado='activo' AND s.estado='activo'
+                """, (profesional_id, cita["servicio_id"]), uno=True)
+                if not habilitado:
+                    raise ValueError("Selecciona un dermatólogo activo que ofrezca el servicio.")
+                clinica = consultar("SELECT id, zona_horaria FROM clinica WHERE id=%s", (cita["clinica_id"],), uno=True)
+                local = cita["inicio"].replace(tzinfo=timezone.utc).astimezone(ZoneInfo(clinica["zona_horaria"]))
+                duracion = (cita["fin"] - cita["inicio"]) // timedelta(minutes=1)
+                horarios = disponibilidad({"duracion_minutos": duracion}, profesional_id, clinica, local.date(),
+                                          cita_id, paciente_id=cita["paciente_id"])
+                if (cita["inicio"], cita["fin"]) not in horarios.values():
+                    raise ValueError("El profesional ya no está disponible para ese horario.")
+            elif estado == "cancelada":
+                if not 1 <= len(motivo) <= 500:
+                    raise ValueError("Escribe el motivo de cancelación.")
+            else:
+                if cita["estado"] != "confirmada" or cita["inicio"] > ahora:
+                    raise ValueError("La cita debe haber comenzado y estar confirmada.")
+                consulta = consultar("SELECT id FROM consulta WHERE cita_id=%s", (cita_id,), uno=True)
+                if estado == "completada" and not consulta:
+                    raise ValueError("La consulta debe estar registrada para completar la cita.")
+                if estado == "no_asistio" and (consulta or cita["fin"] > ahora):
+                    raise ValueError("La cita debe haber terminado sin una consulta registrada.")
+            with conexion.cursor() as cursor:
+                cursor.execute("""
+                    UPDATE cita SET estado=%s, dermatologo_id=%s, motivo_cancelacion=%s WHERE id=%s
+                """, (estado, profesional_id if estado == "confirmada" else cita["dermatologo_id"],
+                      motivo if estado == "cancelada" else None, cita_id))
+            conexion.commit()
+        except ValueError as error:
+            conexion.rollback()
+            flash(str(error), "error")
+        except Exception:
+            conexion.rollback()
+            raise
+        else:
+            flash("Cita actualizada.", "success")
+        return redirect(url_for("administrador_citas", _anchor=f"cita-{cita_id}"), 303)
+
+    filtro = request.args.get("estado", "")
+    lista = consultar("""
+        SELECT c.*, s.nombre AS servicio, cl.nombre AS clinica, cl.zona_horaria,
+               CONCAT_WS(' ', pu.nombre, pu.apellidos) AS paciente,
+               CONCAT_WS(' ', du.nombre, du.apellidos) AS profesional
+        FROM cita c JOIN paciente p ON p.id=c.paciente_id JOIN usuario pu ON pu.id=p.usuario_id
+        JOIN servicio s ON s.id=c.servicio_id JOIN clinica cl ON cl.id=c.clinica_id
+        LEFT JOIN dermatologo d ON d.id=c.dermatologo_id LEFT JOIN usuario du ON du.id=d.usuario_id
+        WHERE (%s='' OR c.estado=%s) ORDER BY c.inicio DESC, c.id DESC
+    """, (filtro, filtro))
+    ahora = datetime.now(timezone.utc).replace(tzinfo=None)
+    for cita in lista:
+        cita["local"] = cita["inicio"].replace(tzinfo=timezone.utc).astimezone(ZoneInfo(cita["zona_horaria"]))
+        cita["futura"] = cita["inicio"] > ahora
+        cita["termino"] = cita["fin"] <= ahora
+    profesionales = consultar("""
+        SELECT ds.servicio_id, d.id, CONCAT_WS(' ', u.nombre, u.apellidos) AS nombre
+        FROM dermatologo_servicio ds JOIN dermatologo d ON d.id=ds.dermatologo_id
+        JOIN usuario u ON u.id=d.usuario_id WHERE u.estado='activo' ORDER BY u.nombre, u.apellidos
+    """)
+    return render_template("administrador/citas.html", citas=lista, filtro=filtro, profesionales=profesionales)
 
 
 @app.get("/administrador/reportes")
 def administrador_reportes():
-    return render_template("administrador/reportes.html")
-
-
-@app.get("/administrador/configuracion")
-def administrador_configuracion():
-    return render_template("administrador/configuracion.html")
+    resumen = consultar("""
+        SELECT COUNT(*) AS total, COALESCE(SUM(estado='completada'),0) AS completadas,
+               COALESCE(SUM(estado='cancelada'),0) AS canceladas,
+               COALESCE(SUM(estado='no_asistio'),0) AS ausencias FROM cita
+    """, uno=True)
+    servicios_reportados = consultar("""
+        SELECT s.nombre, COUNT(*) AS total FROM cita c JOIN servicio s ON s.id=c.servicio_id
+        GROUP BY s.id, s.nombre ORDER BY total DESC, s.nombre
+    """)
+    return render_template("administrador/reportes.html", resumen=resumen, servicios=servicios_reportados)

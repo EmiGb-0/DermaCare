@@ -1,83 +1,63 @@
 {% extends "administrador/base.html" %}
-
-{% block title %}Citas | DermaCare{% endblock %}
-{% block page_heading %}Citas{% endblock %}
-{% set active = 'citas' %}
-
+{% set titulo = 'Citas' %}
 {% block admin_content %}
-<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-    <div>
-        <h2 class="text-lg font-semibold text-slate-900">Agenda de citas</h2>
-        <p class="text-sm text-slate-500 mt-1">Revisa y organiza las citas de la clínica.</p>
-    </div>
-    <div class="flex gap-2">
-        <button class="text-sm font-medium px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">Hoy</button>
-        <button class="inline-flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-sm shadow-teal-200 transition">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
-            Nueva cita
-        </button>
-    </div>
-</div>
-
-<div class="grid grid-cols-1 sm:grid-cols-4 gap-5 mb-6">
-    {% set resumen = [
-        ('Total citas', '38', 'text-slate-900'),
-        ('Confirmadas', '24', 'text-emerald-600'),
-        ('Pendientes', '9', 'text-amber-600'),
-        ('Canceladas', '5', 'text-rose-600')
-    ] %}
-    {% for label, valor, color in resumen %}
-    <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
-        <p class="text-sm text-slate-500">{{ label }}</p>
-        <p class="mt-2 text-2xl font-semibold {{ color }}">{{ valor }}</p>
-    </div>
-    {% endfor %}
-</div>
-
-<section class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
-    <div class="px-6 py-5 border-b border-slate-100 flex flex-wrap gap-3 items-center">
-        <h3 class="font-semibold text-slate-900 mr-auto">Citas programadas</h3>
-        <select class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-600 outline-none">
-            <option>Todos los estados</option><option>Confirmada</option><option>Pendiente</option><option>Cancelada</option>
+<form method="get" class="mb-5 flex items-end gap-3">
+    <label class="text-sm">Estado
+        <select name="estado" class="{{ ui.field }}">
+            <option value="">Todos</option>
+            {% for estado in ['pendiente','confirmada','completada','cancelada','no_asistio'] %}
+            <option value="{{ estado }}" {% if filtro == estado %}selected{% endif %}>{{ estados[estado] }}</option>
+            {% endfor %}
         </select>
-        <select class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-600 outline-none">
-            <option>Todos los dermatólogos</option><option>Dra. Ana Torres</option><option>Dr. Luis Méndez</option><option>Dra. Sofía Vargas</option>
-        </select>
+    </label>
+    <button class="{{ ui.secondary }}">Filtrar</button>
+</form>
+<div class="space-y-4">
+{% for cita in citas %}
+<article id="cita-{{ cita.id }}" class="{{ ui.card }} scroll-m-4">
+    <div class="flex flex-wrap justify-between gap-2"><h2 class="text-lg font-semibold">{{ cita.paciente }} · {{ cita.servicio }}</h2>{{ ui.badge(estados[cita.estado]) }}</div>
+    <dl class="my-4 grid gap-4 sm:grid-cols-3">
+        {{ ui.datum('Fecha y hora', cita.local.strftime('%d/%m/%Y %H:%M')) }}
+        {{ ui.datum('Clínica', cita.clinica) }}
+        {{ ui.datum('Dermatólogo', cita.profesional or 'Sin asignar') }}
+    </dl>
+    {% if cita.motivo %}<p class="mb-3 text-sm">Motivo de cita · {{ cita.motivo }}</p>{% endif %}
+    {% if cita.motivo_cancelacion %}<p class="mb-3 text-sm">Motivo de cancelación · {{ cita.motivo_cancelacion }}</p>{% endif %}
+    {% if cita.estado in ['pendiente','confirmada'] %}
+    <div class="flex flex-wrap items-start gap-4 border-t border-[#e4ebe8] pt-4">
+        {% if cita.estado == 'pendiente' and cita.futura %}
+        {% set disponibles = profesionales|selectattr('servicio_id', 'equalto', cita.servicio_id)|list %}
+        {% if disponibles %}
+        <form method="post" class="flex flex-wrap items-end gap-2">
+            {{ ui.csrf() }}<input type="hidden" name="cita_id" value="{{ cita.id }}">
+            <label class="text-sm">Dermatólogo
+                <select name="dermatologo_id" required class="{{ ui.field }}">
+                    <option value="">Selecciona</option>
+                    {% for profesional in disponibles %}<option value="{{ profesional.id }}" {% if profesional.id == cita.dermatologo_id %}selected{% endif %}>{{ profesional.nombre }}</option>{% endfor %}
+                </select>
+            </label>
+            <button class="{{ ui.primary }}" name="estado" value="confirmada">Confirmar cita</button>
+        </form>
+        {% else %}<p class="text-sm text-slate-600">Asigna un dermatólogo al servicio para confirmar esta cita.</p>{% endif %}
+        {% endif %}
+        {% if cita.estado == 'confirmada' and cita.termino %}
+        <form method="post" class="flex flex-wrap gap-2">
+            {{ ui.csrf() }}<input type="hidden" name="cita_id" value="{{ cita.id }}">
+            <button class="{{ ui.primary }}" name="estado" value="completada">Marcar completada</button>
+            <button class="{{ ui.secondary }}" name="estado" value="no_asistio">Marcar inasistencia</button>
+        </form>
+        {% endif %}
+        <details>
+            <summary class="{{ ui.secondary }}">Cancelar cita</summary>
+            <form method="post" class="mt-2 space-y-2">
+                {{ ui.csrf() }}<input type="hidden" name="cita_id" value="{{ cita.id }}">
+                {{ ui.input('motivo', 'Motivo de cancelación', maximo=500) }}
+                <button class="{{ ui.secondary }} text-red-700" name="estado" value="cancelada">Confirmar cancelación</button>
+            </form>
+        </details>
     </div>
-    <div class="overflow-x-auto">
-        <table class="w-full text-sm text-left">
-            <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider">
-                <tr>
-                    <th class="px-6 py-3 font-medium">Fecha</th>
-                    <th class="px-6 py-3 font-medium">Paciente</th>
-                    <th class="px-6 py-3 font-medium">Dermatólogo</th>
-                    <th class="px-6 py-3 font-medium">Motivo</th>
-                    <th class="px-6 py-3 font-medium">Estado</th>
-                    <th class="px-6 py-3 text-right font-medium">Acciones</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-                {% set citas = [
-                    ('24 Nov, 09:00', 'María González', 'Dra. Ana Torres', 'Control de acné', 'Confirmada', 'bg-emerald-50 text-emerald-700'),
-                    ('24 Nov, 09:30', 'Carlos Ramírez', 'Dr. Luis Méndez', 'Revisión de lunares', 'Pendiente', 'bg-amber-50 text-amber-700'),
-                    ('24 Nov, 10:15', 'Lucía Fernández', 'Dra. Ana Torres', 'Consulta general', 'Confirmada', 'bg-emerald-50 text-emerald-700'),
-                    ('24 Nov, 11:00', 'Jorge Pérez', 'Dra. Sofía Vargas', 'Tratamiento láser', 'Cancelada', 'bg-rose-50 text-rose-700'),
-                    ('25 Nov, 08:45', 'Valeria Ruiz', 'Dr. Luis Méndez', 'Control post-tratamiento', 'Confirmada', 'bg-emerald-50 text-emerald-700')
-                ] %}
-                {% for fecha, paciente, medico, motivo, estado, color in citas %}
-                <tr class="hover:bg-slate-50/70">
-                    <td class="px-6 py-4 whitespace-nowrap font-medium text-slate-800">{{ fecha }}</td>
-                    <td class="px-6 py-4 text-slate-700">{{ paciente }}</td>
-                    <td class="px-6 py-4 text-slate-500">{{ medico }}</td>
-                    <td class="px-6 py-4 text-slate-500">{{ motivo }}</td>
-                    <td class="px-6 py-4"><span class="text-xs font-medium px-2.5 py-1 rounded-full {{ color }}">{{ estado }}</span></td>
-                    <td class="px-6 py-4 text-right">
-                        <button class="text-sm font-medium text-teal-600 hover:text-teal-700">Gestionar</button>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</section>
+    {% endif %}
+</article>
+{% else %}<p class="text-sm text-slate-600">No hay citas para este filtro.</p>{% endfor %}
+</div>
 {% endblock %}
