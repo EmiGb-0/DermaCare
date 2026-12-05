@@ -1,5 +1,23 @@
-{% extends "base.html" %}
-
-{% block title %}Perfil del paciente | DermaCare{% endblock %}
-
-{% block content %}{% endblock %}
+{% extends "paciente/base.html" %}
+{% set title = 'Mi perfil' %}
+{% set active = 'paciente_perfil' %}
+{% set description = 'Actualiza tus datos de contacto y tu contraseña.' %}
+{% block patient_content %}
+<form method="post" class="grid items-start gap-6 lg:grid-cols-[1.7fr_1fr]">
+    {{ ui.csrf() }}
+    <section class="{{ ui.card }} space-y-4">
+        <h2 class="text-lg font-semibold">Datos personales</h2>
+        {{ ui.personales(datos, hoy) }}
+    </section>
+    <section class="{{ ui.card }} space-y-4">
+        <h2 class="text-lg font-semibold">Seguridad de la cuenta</h2>
+        <p class="text-sm text-[#647570]">Completa estos campos si deseas cambiar tu contraseña.</p>
+        {{ ui.input('actual', 'Contraseña actual', '', 'password', 128, 'current-password', false) }}
+        {{ ui.clave_nueva(false) }}
+    </section>
+    <div class="flex justify-end gap-3 lg:col-span-2">
+        <a class="{{ ui.secondary }}" href="{{ url_for('paciente_perfil') }}">Cancelar</a>
+        <button class="{{ ui.primary }}">Guardar cambios</button>
+    </div>
+</form>
+{% endblock %}

@@ -1,5 +1,29 @@
-{% extends "base.html" %}
-
-{% block title %}Mis citas | DermaCare{% endblock %}
-
-{% block content %}{% endblock %}
+{% extends "paciente/base.html" %}
+{% set title = 'Mis citas' %}
+{% set active = 'paciente_citas' %}
+{% set description = 'Consulta y gestiona tus próximas citas.' %}
+{% block patient_content %}
+{{ ui.tabs('paciente_citas') }}
+<a class="{{ ui.primary }} mb-6" href="{{ url_for('paciente_solicitar_cita') }}">Agendar cita</a>
+<div class="space-y-5">
+{% for cita in citas %}
+<article id="cita-{{ cita.id }}" class="{{ ui.card }}">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-semibold">{{ cita.servicio }}</h2>{{ ui.badge(estados[cita.estado]) }}
+    </div>
+    <dl class="my-4 grid gap-4 sm:grid-cols-3">
+        {{ ui.datum('Profesional', cita.profesional or 'Por asignar') }}
+        {{ ui.datum('Fecha y hora', cita.local.strftime('%d/%m/%Y · %H:%M')) }}
+        {{ ui.datum('Clínica', cita.clinica) }}
+    </dl>
+    {% if cita.motivo %}<details class="mb-4 text-sm"><summary class="cursor-pointer text-[#176b66]">Ver motivo</summary><p class="mt-2 whitespace-pre-line">{{ cita.motivo }}</p></details>{% endif %}
+    <div class="flex flex-wrap gap-3">
+        <a class="{{ ui.secondary }}" href="{{ url_for('paciente_solicitar_cita', cita=cita.id) }}">Reprogramar cita</a>
+        <form method="post" action="{{ url_for('paciente_cancelar_cita', cita_id=cita.id) }}" data-cancel>
+            {{ ui.csrf() }}<button class="{{ ui.secondary }} text-red-700">Cancelar cita</button>
+        </form>
+    </div>
+</article>
+{% else %}<p class="text-sm text-[#647570]">No tienes próximas citas.</p>{% endfor %}
+</div>
+{% endblock %}

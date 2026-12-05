@@ -1,71 +1,7 @@
-{% extends "base.html" %}
-
-{% block title %}Iniciar sesión | DermaCare{% endblock %}
-
-{% block content %}
-<div class="min-h-screen grid lg:grid-cols-2">
-    <section class="hidden lg:flex flex-col justify-between bg-gradient-to-br from-teal-600 to-emerald-500 text-white p-12">
-        <div class="flex items-center gap-3">
-            <div class="grid place-items-center w-11 h-11 rounded-xl bg-white/15">
-                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/>
-                </svg>
-            </div>
-            <div>
-                <p class="text-xl font-bold tracking-tight">DermaCare</p>
-                <p class="text-xs text-teal-50/80 uppercase tracking-widest">Clínica dermatológica</p>
-            </div>
-        </div>
-        <div class="max-w-md">
-            <h1 class="text-4xl font-semibold leading-tight">Gestión integral de tu clínica dermatológica.</h1>
-            <p class="mt-4 text-teal-50/90">Administra pacientes, dermatólogos, citas y servicios desde un solo panel conectado a tu base de datos.</p>
-        </div>
-        <p class="text-xs text-teal-50/70">© {{ anio }} DermaCare</p>
-    </section>
-
-    <section class="flex items-center justify-center p-6 sm:p-12">
-        <div class="w-full max-w-md">
-            <div class="lg:hidden flex items-center gap-3 mb-8">
-                <div class="grid place-items-center w-10 h-10 rounded-xl bg-teal-500 text-white">
-                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/>
-                    </svg>
-                </div>
-                <p class="text-lg font-bold">DermaCare</p>
-            </div>
-
-            <h2 class="text-2xl font-semibold text-slate-900">Iniciar sesión</h2>
-            <p class="mt-1 text-sm text-slate-500">Ingresa tus credenciales para acceder al sistema.</p>
-
-            <form method="post" action="{{ url_for('login') }}" class="mt-8 space-y-5">
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">Correo electrónico</span>
-                    <input type="email" name="correo" required autocomplete="email"
-                           placeholder="correo@dermacare.com"
-                           class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100">
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">Contraseña</span>
-                    <input type="password" name="password" required autocomplete="current-password"
-                           placeholder="••••••••"
-                           class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100">
-                </label>
-                <button type="submit" class="w-full rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium py-2.5 shadow-sm shadow-teal-200 transition">
-                    Entrar al panel
-                </button>
-            </form>
-
-            <p class="mt-6 text-sm text-slate-500 text-center">
-                ¿No tienes cuenta?
-                <a href="{{ url_for('register') }}" class="font-medium text-teal-600 hover:text-teal-700">Regístrate</a>
-            </p>
-
-            <div class="mt-8 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-500">
-                <p class="font-semibold text-slate-600">Cuenta de administrador de prueba</p>
-                <p class="mt-1">Correo: <span class="font-mono">sofia.vargas@dermacare.com</span></p>
-                <p>Contraseña: <span class="font-mono">admin123</span></p>
-            </div>
-        </div>
-    </section>
-</div>
+{% extends "auth.html" %}
+{% set heading = 'Iniciar sesión' %}
+{% block auth_fields %}
+{{ ui.input('correo', 'Correo electrónico', request.form.get('correo', ''), 'email', 254, 'username', patron='[^@]+@[^@]+[.][^@]+', ayuda='Ingresa un correo con un dominio válido.') }}
+{{ ui.input('contrasena', 'Contraseña', '', 'password', 128, 'current-password') }}
 {% endblock %}
+{% block auth_link %}<a href="{{ url_for('register') }}" class="font-semibold text-[#176b66] hover:underline">Crear cuenta</a>{% endblock %}
