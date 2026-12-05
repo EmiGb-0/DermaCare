@@ -1,0 +1,12 @@
+{% extends "dermatologo/base.html" %}
+{% set titulo = 'Pacientes asignados' %}
+{% block clinica %}
+<div class="{{ ui.card }} space-y-3">
+    {% for paciente in pacientes %}
+    <div class="flex items-center justify-between gap-3 border-b border-[#e4ebe8] pb-3 last:border-b-0 last:pb-0">
+        <div><p class="font-medium">{{ paciente.nombre }}</p><p class="text-sm text-slate-600">{{ paciente.telefono }}</p></div>
+        <a class="{{ ui.secondary }}" href="{{ url_for('dermatologo_historial', paciente=paciente.id) }}">Ver historial</a>
+    </div>
+    {% else %}<p class="text-sm text-slate-600">Aún no tienes pacientes asignados.</p>{% endfor %}
+</div>
+{% endblock %}

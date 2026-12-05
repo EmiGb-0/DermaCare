@@ -37,11 +37,14 @@
     {% if instruccion %}<span id="ayuda-{{ nombre }}" class="mt-1 block text-xs text-[#647570]">{{ instruccion }}</span>{% endif %}
 </label>
 {% endmacro %}
+{% macro telefono(valor='', etiqueta='Teléfono') %}
+{{ input('telefono', etiqueta, valor, 'tel', 25, 'tel', patron='[+]?(?:[ \\x28\\x29\\x2D]*[0-9]){10,15}[ \\x28\\x29\\x2D]*', ayuda='Ingresa un teléfono de 10 a 15 dígitos.') }}
+{% endmacro %}
 {% macro personales(datos, hoy) %}
 {{ input('nombre', 'Nombre', datos.get('nombre', ''), 'text', 100, 'given-name') }}
 {{ input('apellidos', 'Apellidos', datos.get('apellidos', ''), 'text', 150, 'family-name') }}
 {{ input('correo', 'Correo electrónico', datos.get('correo', ''), 'email', 254, 'email', patron='[^@]+@[^@]+[.][^@]+', ayuda='Ingresa un correo con un dominio válido.') }}
-{{ input('telefono', 'Teléfono', datos.get('telefono', ''), 'tel', 25, 'tel', patron='[+]?(?:[ \\x28\\x29\\x2D]*[0-9]){10,15}[ \\x28\\x29\\x2D]*', ayuda='Ingresa un teléfono de 10 a 15 dígitos.') }}
+{{ telefono(datos.get('telefono', '')) }}
 <label class="block text-sm">Fecha de nacimiento
     <input name="fecha_nacimiento" type="date" value="{{ datos.get('fecha_nacimiento', '') }}" min="1900-01-01" max="{{ hoy }}" required class="{{ field }}" autocomplete="bday">
 </label>
@@ -57,17 +60,31 @@ document.addEventListener("DOMContentLoaded", () => {
     if (success && window.Swal) {
         Swal.fire({icon: "success", text: success.textContent, confirmButtonColor: "#176b66"});
     }
-    for (const form of document.querySelectorAll("form[data-cancel]")) {
-        form.addEventListener("submit", async (event) => {
-            event.preventDefault();
-            const message = "¿Quieres cancelar esta cita?";
+    const confirmedForms = new WeakSet();
+    const pendingForms = new WeakSet();
+    document.addEventListener("submit", async (event) => {
+        const form = event.target;
+        if (confirmedForms.delete(form)) return;
+        const button = event.submitter;
+        const message = button?.dataset.confirm || form.dataset.confirm
+            || (form.hasAttribute("data-cancel") ? "¿Quieres cancelar esta cita?" : "");
+        if (!message) return;
+        event.preventDefault();
+        if (pendingForms.has(form)) return;
+        pendingForms.add(form);
+        try {
             const confirmed = window.Swal
                 ? (await Swal.fire({titleText: message, icon: "warning", showCancelButton: true,
-                    confirmButtonText: "Cancelar cita", cancelButtonText: "Volver", focusCancel: true})).isConfirmed
+                    confirmButtonText: "Confirmar", cancelButtonText: "Volver", focusCancel: true})).isConfirmed
                 : window.confirm(message);
-            if (confirmed) HTMLFormElement.prototype.submit.call(form);
-        });
-    }
+            if (confirmed && form.reportValidity()) {
+                confirmedForms.add(form);
+                form.requestSubmit(button || undefined);
+            }
+        } finally {
+            pendingForms.delete(form);
+        }
+    });
     let nextErrorId = 0;
     for (const form of document.forms) {
         const fields = [...form.querySelectorAll('input:not([type="hidden"]), select, textarea')];
@@ -105,6 +122,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const password = form.elements.namedItem("contrasena");
         const confirmation = form.elements.namedItem("confirmacion");
         const currentPassword = form.elements.namedItem("actual");
+        const startTime = form.querySelector('input[type="time"][name="inicio"]');
+        const endTime = form.querySelector('input[type="time"][name="fin"]');
         const originallyRequired = Boolean(confirmation?.required);
         const validatePasswords = () => {
             if (!password || !confirmation) return;
@@ -120,6 +139,11 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!messages.has(event.target)) return;
             edited.add(event.target);
             validatePasswords();
+            if (startTime && endTime) {
+                endTime.setCustomValidity(startTime.value && endTime.value && endTime.value <= startTime.value
+                    ? "La hora de fin debe ser posterior a la de inicio."
+                    : "");
+            }
             for (const field of edited) showError(field);
         };
         form.addEventListener("input", validate);

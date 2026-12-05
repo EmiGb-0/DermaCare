@@ -1,7 +1,7 @@
 {% extends "administrador/base.html" %}
 {% set titulo = 'Reportes' %}
 {% block admin_content %}
-{{ totales(resumen, [('total', 'Citas registradas'), ('completadas', 'Completadas'), ('canceladas', 'Canceladas'), ('ausencias', 'No asistieron')]) }}
+{{ totales(resumen, [('total', 'Citas registradas', 'citas'), ('completadas', 'Completadas', 'confirmar'), ('canceladas', 'Canceladas', 'cancelar'), ('ausencias', 'No asistieron', 'desactivar')]) }}
 <section class="{{ ui.card }}">
     <h2 class="mb-4 text-lg font-semibold">Citas por servicio</h2>
     <dl>{% for servicio in servicios %}

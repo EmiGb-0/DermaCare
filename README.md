@@ -22,3 +22,5 @@ Para crear una cuenta de administrador, ejecuta este comando en otra terminal. F
 ```
 
 Para habilitar las reservas, registra una clínica y sus horarios, crea un servicio y asigna a un dermatólogo con disponibilidad.
+
+El dermatólogo usa el mismo inicio de sesión con la cuenta creada en administración. Desde su agenda puede registrar una consulta para una cita confirmada que ya haya comenzado. Después puede agregar diagnósticos, tratamientos y seguimientos.

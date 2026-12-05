@@ -1,0 +1,22 @@
+{% extends "dermatologo/base.html" %}
+{% set titulo = 'Registrar consulta' %}
+{% block clinica %}
+{% if citas %}
+<form class="{{ ui.card }} max-w-3xl space-y-4" method="post">
+    {{ ui.csrf() }}
+    <label class="block text-sm">Cita confirmada
+        <select name="cita_id" required class="{{ ui.field }}">
+            <option value="">Selecciona</option>
+            {% for cita in citas %}<option value="{{ cita.id }}" {% if cita_id == cita.id %}selected{% endif %}>{{ cita.paciente }} · {{ cita.servicio }} · {{ cita.local.strftime('%d/%m/%Y %H:%M') }}</option>{% endfor %}
+        </select>
+    </label>
+    <label class="block text-sm">Antecedentes <textarea name="antecedentes" maxlength="4000" rows="3" class="{{ ui.field }}"></textarea></label>
+    <label class="block text-sm">Hallazgos <textarea name="hallazgos" required maxlength="4000" rows="4" class="{{ ui.field }}"></textarea></label>
+    <label class="block text-sm">Notas clínicas <textarea name="notas" maxlength="4000" rows="4" class="{{ ui.field }}"></textarea></label>
+    <button class="{{ ui.primary }}">Guardar consulta</button>
+    <p class="text-sm text-slate-600">Al registrar la consulta, la cita se marca como completada.</p>
+</form>
+{% else %}
+<p class="{{ ui.card }} text-sm text-slate-600">Aún no tienes citas confirmadas que hayan comenzado y estén pendientes de consulta.</p>
+{% endif %}
+{% endblock %}

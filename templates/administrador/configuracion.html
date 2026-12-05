@@ -16,13 +16,13 @@
         <h2 class="text-lg font-semibold">{{ 'Editar clínica' if clinica else 'Nueva clínica' }}</h2>
         {{ ui.csrf() }}
         {% if clinica %}<input type="hidden" name="id" value="{{ clinica.id }}">{% endif %}
-        {{ ui.input('nombre', 'Nombre', clinica.nombre if clinica else '', maximo=150) }}
-        {{ ui.input('direccion', 'Dirección', clinica.direccion if clinica else '', maximo=255) }}
-        {{ ui.input('telefono', 'Teléfono', clinica.telefono if clinica else '', 'tel', 25) }}
-        {{ ui.input('correo', 'Correo', clinica.correo if clinica else '', 'email', 254) }}
-        {{ ui.input('zona_horaria', 'Zona horaria', clinica.zona_horaria if clinica else 'America/Mexico_City', maximo=64) }}
-        <button class="{{ ui.primary }}" name="accion" value="guardar">Guardar clínica</button>
-        {% if clinica %}<a class="{{ ui.secondary }}" href="{{ url_for('administrador_configuracion') }}">Nueva clínica</a>{% endif %}
+        {{ ui.input('nombre', 'Nombre', formulario.get('nombre', ''), maximo=150) }}
+        {{ ui.input('direccion', 'Dirección', formulario.get('direccion', ''), maximo=255) }}
+        {{ ui.telefono(formulario.get('telefono', '')) }}
+        {{ ui.input('correo', 'Correo', formulario.get('correo', ''), 'email', 254) }}
+        {{ ui.input('zona_horaria', 'Zona horaria', formulario.get('zona_horaria', 'America/Mexico_City'), maximo=64) }}
+        <button class="{{ ui.primary }} gap-2" name="accion" value="guardar">{{ icono('guardar') }} Guardar clínica</button>
+        {% if clinica %}<a class="{{ ui.secondary }} gap-2" href="{{ url_for('administrador_configuracion') }}">{{ icono('agregar') }} Nueva clínica</a>{% endif %}
     </form>
     {% if clinica %}{{ gestionar_horarios(horarios, clinica.id) }}{% endif %}
 </div>

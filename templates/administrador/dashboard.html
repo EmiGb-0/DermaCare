@@ -1,11 +1,11 @@
 {% extends "administrador/base.html" %}
 {% set titulo = 'Panel administrativo' %}
 {% block admin_content %}
-{{ totales(resumen, [('pacientes', 'Pacientes activos'), ('dermatologos', 'Dermatólogos activos'), ('pendientes', 'Solicitudes pendientes'), ('servicios', 'Servicios activos')]) }}
+{{ totales(resumen, [('pacientes', 'Pacientes activos', 'pacientes'), ('dermatologos', 'Dermatólogos activos', 'dermatologos'), ('pendientes', 'Solicitudes pendientes', 'horario'), ('servicios', 'Servicios activos', 'servicios')]) }}
 <section class="{{ ui.card }}">
     <div class="mb-5 flex items-center justify-between gap-3">
         <h2 class="text-lg font-semibold">Próximas citas</h2>
-        <a class="{{ ui.secondary }}" href="{{ url_for('administrador_citas') }}">Gestionar citas</a>
+        <a class="{{ ui.secondary }} gap-2" href="{{ url_for('administrador_citas') }}">{{ icono('citas') }} Gestionar citas</a>
     </div>
     {% for cita in proximas %}
         <a class="flex flex-wrap justify-between gap-2 border-t border-[#e4ebe8] py-3 text-sm hover:text-[#176b66]" href="{{ url_for('administrador_citas', _anchor='cita-' ~ cita.id) }}">

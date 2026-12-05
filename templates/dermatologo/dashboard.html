@@ -1,0 +1,9 @@
+{% extends "dermatologo/base.html" %}
+{% set titulo = 'Portal de dermatología' %}
+{% block clinica %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-lg font-semibold">Próximas citas</h2>
+    <a class="{{ ui.secondary }}" href="{{ url_for('dermatologo_citas') }}">Ver agenda completa</a>
+</div>
+{{ listado_citas(citas) }}
+{% endblock %}

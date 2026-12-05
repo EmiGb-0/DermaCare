@@ -7,7 +7,7 @@
     {% for item in servicios %}
     <div class="flex justify-between gap-3 border-t border-[#e4ebe8] py-3">
         <div><p class="font-medium">{{ item.nombre }}</p><p class="text-sm text-slate-600">{{ item.duracion_minutos }} min · MXN {{ '%.2f'|format(item.precio_centavos / 100) }} · {{ item.estado|capitalize }}</p></div>
-        <a class="{{ ui.secondary }}" href="{{ url_for('administrador_servicios', id=item.id) }}">Editar</a>
+        <a class="{{ ui.secondary }} gap-2" href="{{ url_for('administrador_servicios', id=item.id) }}">{{ icono('editar') }} Editar</a>
     </div>
     {% else %}<p class="text-sm text-slate-600">No hay servicios registrados.</p>{% endfor %}
 </section>
@@ -15,15 +15,15 @@
     <h2 class="text-lg font-semibold">{{ 'Editar servicio' if servicio else 'Nuevo servicio' }}</h2>
     {{ ui.csrf() }}
     {% if servicio %}<input type="hidden" name="id" value="{{ servicio.id }}">{% endif %}
-    {{ ui.input('nombre', 'Nombre', servicio.nombre if servicio else '', maximo=120) }}
-    <label class="block text-sm">Descripción <textarea name="descripcion" maxlength="2000" class="{{ ui.field }}">{{ servicio.descripcion or '' if servicio else '' }}</textarea></label>
-    <label class="block text-sm">Duración en minutos <input type="number" name="duracion" min="1" max="1440" required class="{{ ui.field }}" value="{{ servicio.duracion_minutos if servicio else '' }}"></label>
-    <label class="block text-sm">Precio en MXN <input type="number" name="precio" min="0" max="999999999.99" step="0.01" required class="{{ ui.field }}" value="{{ '%.2f'|format(servicio.precio_centavos / 100) if servicio else '' }}"></label>
+    {{ ui.input('nombre', 'Nombre', formulario.get('nombre', ''), maximo=120) }}
+    <label class="block text-sm">Descripción <textarea name="descripcion" maxlength="2000" class="{{ ui.field }}">{{ formulario.get('descripcion') or '' }}</textarea></label>
+    <label class="block text-sm">Duración en minutos <input type="number" name="duracion" min="1" max="1440" required class="{{ ui.field }}" value="{{ formulario.get('duracion', '') }}"></label>
+    <label class="block text-sm">Precio en MXN <input type="number" name="precio" min="0" max="999999999.99" step="0.01" required class="{{ ui.field }}" value="{{ formulario.get('precio', '') }}"></label>
     <label class="block text-sm">Estado <select name="estado" required class="{{ ui.field }}">
-        <option value="activo">Activo</option><option value="inactivo" {% if servicio and servicio.estado == 'inactivo' %}selected{% endif %}>Inactivo</option>
+        <option value="activo">Activo</option><option value="inactivo" {% if formulario.get('estado') == 'inactivo' %}selected{% endif %}>Inactivo</option>
     </select></label>
-    <button class="{{ ui.primary }}">Guardar servicio</button>
-    {% if servicio %}<a class="{{ ui.secondary }}" href="{{ url_for('administrador_servicios') }}">Nuevo servicio</a>{% endif %}
+    <button class="{{ ui.primary }} gap-2">{{ icono('guardar') }} Guardar servicio</button>
+    {% if servicio %}<a class="{{ ui.secondary }} gap-2" href="{{ url_for('administrador_servicios') }}">{{ icono('agregar') }} Nuevo servicio</a>{% endif %}
 </form>
 </div>
 {% endblock %}
