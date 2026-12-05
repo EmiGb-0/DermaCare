@@ -16,31 +16,48 @@
         <h2 class="text-lg font-semibold">{{ 'Editar dermatólogo' if dermatologo else 'Nuevo dermatólogo' }}</h2>
         {{ ui.csrf() }}
         {% if dermatologo %}<input type="hidden" name="id" value="{{ dermatologo.id }}">{% endif %}
-        {{ ui.input('nombre', 'Nombre', dermatologo.nombre if dermatologo else '', maximo=100) }}
-        {{ ui.input('apellidos', 'Apellidos', dermatologo.apellidos if dermatologo else '', maximo=150) }}
-        {{ ui.input('correo', 'Correo', dermatologo.correo if dermatologo else '', 'email', 254) }}
-        {{ ui.input('cedula', 'Cédula profesional', dermatologo.cedula_profesional if dermatologo else '', maximo=40) }}
-        {{ ui.input('especialidad', 'Especialidad', dermatologo.especialidad if dermatologo else '', maximo=120) }}
-        {{ ui.input('telefono', 'Teléfono profesional', dermatologo.telefono_profesional if dermatologo else '', 'tel', 25) }}
+        {{ ui.input('nombre', 'Nombre', formulario.get('nombre', ''), maximo=100) }}
+        {{ ui.input('apellidos', 'Apellidos', formulario.get('apellidos', ''), maximo=150) }}
+        {{ ui.input('correo', 'Correo', formulario.get('correo', ''), 'email', 254) }}
+        {{ ui.input('cedula', 'Cédula profesional', formulario.get('cedula', formulario.get('cedula_profesional', '')), maximo=40) }}
+        {{ ui.input('especialidad', 'Especialidad', formulario.get('especialidad', ''), maximo=120) }}
+        {{ ui.telefono(formulario.get('telefono', formulario.get('telefono_profesional', '')), 'Teléfono profesional') }}
         {% if dermatologo %}<p class="text-sm text-slate-600">Completa las contraseñas solo si quieres cambiarlas.</p>{% endif %}
         {{ ui.clave_nueva(not dermatologo) }}
-        <button class="{{ ui.primary }}" name="accion" value="guardar">Guardar dermatólogo</button>
-        {% if dermatologo %}<a class="{{ ui.secondary }}" href="{{ url_for('administrador_dermatologos') }}">Nuevo dermatólogo</a>{% endif %}
+        <button class="{{ ui.primary }} gap-2" name="accion" value="guardar">{{ icono('guardar') }} Guardar dermatólogo</button>
+        {% if dermatologo %}<a class="{{ ui.secondary }} gap-2" href="{{ url_for('administrador_dermatologos') }}">{{ icono('agregar') }} Nuevo dermatólogo</a>{% endif %}
     </form>
     {% if dermatologo %}
+    <section class="{{ ui.card }} space-y-3">
+        <h2 class="text-lg font-semibold">Cuenta · {{ dermatologo.estado|capitalize }}</h2>
+        {{ estado_cuenta(dermatologo.usuario_id, dermatologo.estado, 'dermatologos') }}
+    </section>
     <section class="{{ ui.card }} space-y-4">
         <h2 class="text-lg font-semibold">Servicios asignados</h2>
         {% set ids = asignados|map(attribute='id')|list %}
-        <ul class="space-y-1 text-sm">{% for servicio in asignados %}<li>{{ servicio.nombre }} · {{ servicio.estado|capitalize }}</li>{% else %}<li>Sin servicios asignados.</li>{% endfor %}</ul>
+        <ul class="space-y-2 text-sm">
+            {% for servicio in asignados %}
+            <li class="flex flex-wrap items-center justify-between gap-2 border-b border-[#e4ebe8] pb-2">
+                <span>{{ servicio.nombre }} · {{ servicio.estado|capitalize }}</span>
+                <form method="post" action="{{ url_for('administrador_dermatologos') }}">
+                    {{ ui.csrf() }}
+                    <input type="hidden" name="id" value="{{ dermatologo.id }}">
+                    <input type="hidden" name="servicio_id" value="{{ servicio.id }}">
+                    <button class="{{ ui.secondary }} gap-2" name="accion" value="quitar_servicio"
+                            data-confirm="¿Quitar este servicio del dermatólogo?">{{ icono('quitar') }} Quitar</button>
+                </form>
+            </li>
+            {% else %}<li>Sin servicios asignados.</li>{% endfor %}
+        </ul>
         {% if servicios|rejectattr('id', 'in', ids)|list %}
-        <form method="post" class="space-y-3">
+        <form method="post" action="{{ url_for('administrador_dermatologos') }}" class="space-y-3">
             {{ ui.csrf() }}
             <input type="hidden" name="id" value="{{ dermatologo.id }}">
             <label class="block text-sm">Servicio <select class="{{ ui.field }}" name="servicio_id" required>
                 <option value="">Selecciona</option>
                 {% for servicio in servicios if servicio.id not in ids %}<option value="{{ servicio.id }}">{{ servicio.nombre }}</option>{% endfor %}
             </select></label>
-            <button class="{{ ui.primary }}" name="accion" value="servicio">Asignar servicio</button>
+            <button class="{{ ui.primary }} gap-2" name="accion" value="servicio">{{ icono('agregar') }} Asignar servicio</button>
         </form>
         {% endif %}
     </section>

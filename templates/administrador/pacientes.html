@@ -1,15 +1,44 @@
 {% extends "administrador/base.html" %}
 {% set titulo = 'Pacientes' %}
 {% block admin_content %}
+<a class="{{ ui.primary }} mb-4 gap-2" href="{{ url_for('administrador_pacientes', nuevo=1, _anchor='formulario') }}">{{ icono('agregar') }} Nuevo paciente</a>
+{% if mostrar_formulario %}
+<form id="formulario" method="post" action="{{ url_for('administrador_pacientes') }}#formulario" class="{{ ui.card }} mb-5 max-w-3xl space-y-4">
+    <h2 class="text-lg font-semibold">{{ 'Editar paciente' if paciente_editado else 'Nuevo paciente' }}</h2>
+    {{ ui.csrf() }}
+    {% if paciente_editado %}<input type="hidden" name="id" value="{{ paciente_editado.id }}">{% endif %}
+    <div class="grid gap-4 sm:grid-cols-2">
+        {{ ui.personales(formulario, hoy) }}
+        <label class="block text-sm">Tipo de documento
+            <select name="tipo_documento" required class="{{ ui.field }}">
+                <option value="">Selecciona</option>
+                {% for tipo in ['CURP', 'INE', 'PASAPORTE', 'OTRO'] %}
+                    <option value="{{ tipo }}" {% if formulario.get('tipo_documento') == tipo %}selected{% endif %}>{{ tipo }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        {{ ui.input('numero_documento', 'Número de documento', formulario.get('numero_documento', ''), maximo=64, minimo=3, patron='[A-Za-z0-9\\x2D]{3,64}', ayuda='Usa letras, números o guiones.') }}
+    </div>
+    {% if paciente_editado %}<p class="text-sm text-slate-600">Deja ambas contraseñas vacías para conservar la actual.</p>{% endif %}
+    <div class="grid gap-4 sm:grid-cols-2">{{ ui.clave_nueva(not paciente_editado) }}</div>
+    <button class="{{ ui.primary }} gap-2">{{ icono('guardar') }} Guardar paciente</button>
+    <a class="{{ ui.secondary }}" href="{{ url_for('administrador_pacientes') }}">Volver al listado</a>
+</form>
+{% endif %}
 <div class="{{ ui.card }} overflow-x-auto">
-<table class="w-full min-w-[600px] text-left text-sm">
-    <thead><tr>{% for etiqueta in ['Paciente', 'Documento', 'Teléfono', 'Cuenta', 'Tratamiento', 'Acción'] %}<th class="p-3" scope="col">{{ etiqueta }}</th>{% endfor %}</tr></thead>
+<table class="w-full min-w-[820px] text-left text-sm">
+    <thead><tr>{% for etiqueta in ['Paciente', 'Documento', 'Teléfono', 'Cuenta', 'Tratamiento', 'Acciones'] %}<th class="p-3" scope="col">{{ etiqueta }}</th>{% endfor %}</tr></thead>
     <tbody>{% for paciente in pacientes %}
     <tr class="border-t border-[#e4ebe8]">
         <td class="p-3">{{ paciente.nombre }} {{ paciente.apellidos }}<br><span class="text-xs text-slate-600">{{ paciente.correo }}</span></td>
         <td class="p-3">{{ paciente.tipo_documento }} · {{ paciente.numero_documento }}</td><td class="p-3">{{ paciente.telefono }}</td>
         <td class="p-3">{{ paciente.estado|capitalize }}</td><td class="p-3">{{ 'En curso' if paciente.en_tratamiento else '—' }}</td>
-        <td class="p-3">{{ estado_cuenta(paciente.usuario_id, paciente.estado, 'pacientes') }}</td>
+        <td class="p-3">
+            <div class="flex flex-wrap gap-2">
+                <a class="{{ ui.secondary }} gap-2" href="{{ url_for('administrador_pacientes', id=paciente.id, _anchor='formulario') }}">{{ icono('editar') }} Editar</a>
+                {{ estado_cuenta(paciente.usuario_id, paciente.estado, 'pacientes') }}
+            </div>
+        </td>
     </tr>
     {% else %}<tr><td class="p-3" colspan="6">No hay pacientes registrados.</td></tr>{% endfor %}</tbody>
 </table>

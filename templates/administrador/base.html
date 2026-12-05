@@ -10,12 +10,14 @@
         <nav aria-label="Administración" class="mt-5 flex flex-wrap gap-1 lg:flex-col">
             {% for ruta, nombre in enlaces %}
                 {% set endpoint = 'administrador_' ~ ruta %}
-                <a href="{{ url_for(endpoint) }}" class="rounded-lg px-3 py-2 text-sm hover:bg-[#eaf4f0] {% if request.endpoint == endpoint %}bg-[#eaf4f0] font-semibold text-[#176b66]{% endif %}"
-                   {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ nombre }}</a>
+                <a href="{{ url_for(endpoint) }}" class="flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-[#eaf4f0] {% if request.endpoint == endpoint %}bg-[#eaf4f0] font-semibold text-[#176b66]{% endif %}"
+                   {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>
+                    {{ icono(ruta, 'size-5') }} {{ nombre }}
+                </a>
             {% endfor %}
         </nav>
         <form class="mt-5" method="post" action="{{ url_for('logout') }}">
-            {{ ui.csrf() }}<button class="{{ ui.secondary }}">Cerrar sesión</button>
+            {{ ui.csrf() }}<button class="{{ ui.secondary }} gap-2">{{ icono('salir') }} Cerrar sesión</button>
         </form>
     </aside>
     <section class="min-w-0 p-5 sm:p-8" aria-labelledby="administrador-titulo">
@@ -30,27 +32,62 @@
 {{ ui.alertas() }}
 {% endblock %}
 
+{% macro icono(nombre, tamano='size-4') %}
+{% set trazos = {
+    'dashboard': 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+    'usuarios': 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+    'pacientes': 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+    'dermatologos': 'M5 3H3v5a4 4 0 0 0 8 0V3H9M7 12v4a4 4 0 0 0 8 0v-1a4 4 0 0 1 4-4M23 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+    'citas': 'M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM8 15h2m4 0h2',
+    'servicios': 'M5 4h14v16H5zM8 8h8m-8 4h8m-8 4h5',
+    'reportes': 'M3 3v18h18M8 16v-4m5 4V8m5 8v-7',
+    'configuracion': 'M4 7h16M4 17h16M9 4v6m6 4v6',
+    'salir': 'M10 17l5-5-5-5m5 5H3m9-8h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7',
+    'agregar': 'M12 5v14M5 12h14',
+    'editar': 'M13.5 6.5l4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z',
+    'guardar': 'M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2ZM7 3v6h10V3M7 21v-7h10v7',
+    'filtro': 'M3 5h18l-7 8v5l-4 2v-7L3 5Z',
+    'horario': 'M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+    'confirmar': 'm5 12 4 4L19 6',
+    'quitar': 'M5 12h14',
+    'cancelar': 'M6 6l12 12M18 6 6 18',
+    'desactivar': 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM5.6 5.6l12.8 12.8'
+} %}
+<svg aria-hidden="true" focusable="false" class="{{ tamano }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="{{ trazos[nombre] }}"/>
+</svg>
+{% endmacro %}
+
 {% macro estado_cuenta(usuario_id, estado, volver='usuarios') %}
-<form method="post" action="{{ url_for('administrador_usuarios') }}">
+{% if usuario_id != g.usuario.usuario_id %}
+<form method="post" action="{{ url_for('administrador_usuarios') }}" class="flex flex-wrap gap-2">
     {{ ui.csrf() }}
     <input type="hidden" name="usuario_id" value="{{ usuario_id }}">
     <input type="hidden" name="volver" value="{{ volver }}">
-    <button class="{{ ui.secondary }}" name="estado" value="{{ 'inactivo' if estado == 'activo' else 'activo' }}">
+    <button class="{{ ui.secondary }} gap-2" name="estado" value="{{ 'inactivo' if estado == 'activo' else 'activo' }}"
+            {% if estado == 'activo' %}data-confirm="¿Desactivar el acceso de esta cuenta?"{% endif %}>
+        {{ icono('desactivar' if estado == 'activo' else 'confirmar') }}
         {{ 'Desactivar' if estado == 'activo' else 'Activar' }}
     </button>
+    <button class="{{ ui.secondary }} gap-2 text-red-700" name="accion" value="eliminar"
+            data-confirm="¿Eliminar esta cuenta de forma permanente?">
+        {{ icono('cancelar') }} Eliminar
+    </button>
 </form>
+{% endif %}
 {% endmacro %}
 
 {% macro gestionar_horarios(horarios, id) %}
 <section class="{{ ui.card }} space-y-4">
-    <h2 class="text-lg font-semibold">Horarios semanales</h2>
+    <h2 class="flex items-center gap-2 text-lg font-semibold">{{ icono('horario', 'size-5 text-[#176b66]') }} Horarios semanales</h2>
     {% for horario in horarios %}
     <form method="post" class="flex items-center justify-between gap-3 border-b border-[#e4ebe8] pb-2">
         {{ ui.csrf() }}
         <input type="hidden" name="id" value="{{ id }}">
         <input type="hidden" name="horario_id" value="{{ horario.id }}">
         <p class="text-sm">{{ dias_semana[horario.dia_semana - 1] }} · {{ horario.inicio }}–{{ horario.fin }}</p>
-        <button class="{{ ui.secondary }}" name="accion" value="quitar_horario">Quitar</button>
+        <button class="{{ ui.secondary }} gap-2" name="accion" value="quitar_horario"
+                data-confirm="¿Quitar este horario semanal?">{{ icono('quitar') }} Quitar</button>
     </form>
     {% else %}<p class="text-sm text-slate-600">Sin horarios configurados.</p>{% endfor %}
     <form method="post" class="grid items-end gap-3 sm:grid-cols-3">
@@ -63,13 +100,18 @@
         </label>
         <label class="text-sm">Inicio <input type="time" name="inicio" required class="{{ ui.field }}"></label>
         <label class="text-sm">Fin <input type="time" name="fin" required class="{{ ui.field }}"></label>
-        <button class="{{ ui.primary }}" name="accion" value="agregar_horario">Agregar horario</button>
+        <button class="{{ ui.primary }} gap-2" name="accion" value="agregar_horario">{{ icono('agregar') }} Agregar horario</button>
     </form>
 </section>
 {% endmacro %}
 
 {% macro totales(resumen, campos) %}
 <dl class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-    {% for clave, etiqueta in campos %}<div class="{{ ui.card }}"><dt class="text-sm text-slate-600">{{ etiqueta }}</dt><dd class="mt-2 text-2xl font-semibold">{{ resumen[clave] }}</dd></div>{% endfor %}
+    {% for clave, etiqueta, simbolo in campos %}
+        <div class="{{ ui.card }}">
+            <dt class="flex items-center gap-2 text-sm text-slate-600">{{ icono(simbolo, 'size-5 text-[#176b66]') }} {{ etiqueta }}</dt>
+            <dd class="mt-2 text-2xl font-semibold">{{ resumen[clave] }}</dd>
+        </div>
+    {% endfor %}
 </dl>
 {% endmacro %}

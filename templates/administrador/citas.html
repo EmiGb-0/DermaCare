@@ -10,7 +10,7 @@
             {% endfor %}
         </select>
     </label>
-    <button class="{{ ui.secondary }}">Filtrar</button>
+    <button class="{{ ui.secondary }} gap-2">{{ icono('filtro') }} Filtrar</button>
 </form>
 <div class="space-y-4">
 {% for cita in citas %}
@@ -36,20 +36,20 @@
                     {% for profesional in disponibles %}<option value="{{ profesional.id }}" {% if profesional.id == cita.dermatologo_id %}selected{% endif %}>{{ profesional.nombre }}</option>{% endfor %}
                 </select>
             </label>
-            <button class="{{ ui.primary }}" name="estado" value="confirmada">Confirmar cita</button>
+            <button class="{{ ui.primary }} gap-2" name="estado" value="confirmada">{{ icono('confirmar') }} Confirmar cita</button>
         </form>
         {% else %}<p class="text-sm text-slate-600">Asigna un dermatólogo al servicio para confirmar esta cita.</p>{% endif %}
         {% endif %}
         {% if cita.estado == 'confirmada' and cita.termino %}
         <form method="post" class="flex flex-wrap gap-2">
             {{ ui.csrf() }}<input type="hidden" name="cita_id" value="{{ cita.id }}">
-            <button class="{{ ui.primary }}" name="estado" value="completada">Marcar completada</button>
+            <button class="{{ ui.primary }} gap-2" name="estado" value="completada">{{ icono('confirmar') }} Marcar completada</button>
             <button class="{{ ui.secondary }}" name="estado" value="no_asistio">Marcar inasistencia</button>
         </form>
         {% endif %}
         <details>
-            <summary class="{{ ui.secondary }}">Cancelar cita</summary>
-            <form method="post" class="mt-2 space-y-2">
+            <summary class="{{ ui.secondary }} gap-2 text-red-700">{{ icono('cancelar') }} Cancelar cita</summary>
+            <form method="post" class="mt-2 space-y-2" data-confirm="¿Cancelar esta cita con el motivo indicado?">
                 {{ ui.csrf() }}<input type="hidden" name="cita_id" value="{{ cita.id }}">
                 {{ ui.input('motivo', 'Motivo de cancelación', maximo=500) }}
                 <button class="{{ ui.secondary }} text-red-700" name="estado" value="cancelada">Confirmar cancelación</button>

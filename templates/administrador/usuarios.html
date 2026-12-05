@@ -1,14 +1,40 @@
 {% extends "administrador/base.html" %}
 {% set titulo = 'Usuarios' %}
 {% block admin_content %}
+<div class="mb-4 flex flex-wrap gap-2">
+    <a class="{{ ui.primary }} gap-2" href="{{ url_for('administrador_usuarios', nuevo=1, _anchor='formulario') }}">{{ icono('agregar') }} Nuevo administrador</a>
+    <a class="{{ ui.secondary }}" href="{{ url_for('administrador_pacientes', nuevo=1, _anchor='formulario') }}">Nuevo paciente</a>
+    <a class="{{ ui.secondary }}" href="{{ url_for('administrador_dermatologos') }}">Nuevo dermatólogo</a>
+</div>
+{% if mostrar_formulario %}
+<form id="formulario" method="post" action="{{ url_for('administrador_usuarios') }}#formulario" class="{{ ui.card }} mb-5 max-w-3xl space-y-4">
+    <h2 class="text-lg font-semibold">{{ 'Editar cuenta' if usuario_editado else 'Nuevo administrador' }}</h2>
+    {% if usuario_editado %}<p class="text-sm text-slate-600">Rol · {{ usuario_editado.rol|capitalize }}. Deja ambas contraseñas vacías para conservar la actual.</p>{% endif %}
+    {{ ui.csrf() }}
+    {% if usuario_editado %}<input type="hidden" name="usuario_id" value="{{ usuario_editado.id }}">{% endif %}
+    <div class="grid gap-4 sm:grid-cols-2">
+        {{ ui.input('nombre', 'Nombre', formulario.get('nombre', ''), maximo=100, autocomplete='given-name') }}
+        {{ ui.input('apellidos', 'Apellidos', formulario.get('apellidos', ''), maximo=150, autocomplete='family-name') }}
+    </div>
+    {{ ui.input('correo', 'Correo electrónico', formulario.get('correo', ''), 'email', 254, 'email') }}
+    <div class="grid gap-4 sm:grid-cols-2">{{ ui.clave_nueva(not usuario_editado) }}</div>
+    <button class="{{ ui.primary }} gap-2" name="accion" value="guardar">{{ icono('guardar') }} Guardar cuenta</button>
+    <a class="{{ ui.secondary }}" href="{{ url_for('administrador_usuarios') }}">Volver al listado</a>
+</form>
+{% endif %}
 <div class="{{ ui.card }} overflow-x-auto">
-<table class="w-full min-w-[560px] text-left text-sm">
-    <thead><tr>{% for etiqueta in ['Nombre', 'Correo', 'Rol', 'Estado', 'Acción'] %}<th class="p-3" scope="col">{{ etiqueta }}</th>{% endfor %}</tr></thead>
+<table class="w-full min-w-[760px] text-left text-sm">
+    <thead><tr>{% for etiqueta in ['Nombre', 'Correo', 'Rol', 'Estado', 'Acciones'] %}<th class="p-3" scope="col">{{ etiqueta }}</th>{% endfor %}</tr></thead>
     <tbody>{% for usuario in usuarios %}
     <tr class="border-t border-[#e4ebe8]">
         <td class="p-3">{{ usuario.nombre }} {{ usuario.apellidos }}</td><td class="p-3">{{ usuario.correo }}</td>
         <td class="p-3">{{ usuario.rol|capitalize }}</td><td class="p-3">{{ usuario.estado|capitalize }}</td>
-        <td class="p-3">{% if usuario.rol != 'administrador' %}{{ estado_cuenta(usuario.id, usuario.estado) }}{% else %}—{% endif %}</td>
+        <td class="p-3">
+            <div class="flex flex-wrap gap-2">
+                <a class="{{ ui.secondary }} gap-2" href="{{ url_for('administrador_usuarios', id=usuario.id, _anchor='formulario') }}">{{ icono('editar') }} Editar</a>
+                {{ estado_cuenta(usuario.id, usuario.estado) }}
+            </div>
+        </td>
     </tr>
     {% else %}<tr><td class="p-3" colspan="5">No hay usuarios registrados.</td></tr>{% endfor %}</tbody>
 </table>
