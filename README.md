@@ -1,12 +1,8 @@
 # DermaCare
 
-Proyecto Flask con portal de pacientes y panel de administración. Ambos usan la base MySQL `dermacare` y el mismo inicio de sesión.
+## Cómo iniciar la app
 
-## Inicio local en PowerShell
-
-Usa la base `dermacare` creada con el esquema del proyecto, que incluye las tablas `usuario`, `paciente`, `dermatologo`, `servicio` y `cita`. Si tu conexión difiere de la local, configura `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD` o `MYSQL_DB` según corresponda.
-
-En MySQL Workbench, selecciona esa base y ejecuta [la migración del historial de indicaciones](database/001_tratamiento_indicacion_revision.sql), seguida de [la migración de consulta, fotografías y avisos](database/002_flujos_figma.sql). Puedes ejecutar ambas de nuevo sobre la misma base.
+Con MySQL encendido y la base creada, abre PowerShell en la carpeta del proyecto.
 
 ```powershell
 python -m venv .venv
@@ -15,26 +11,26 @@ $env:DERMACARE_SECRET_KEY = & .\.venv\Scripts\python.exe -c "import secrets; pri
 .\.venv\Scripts\python.exe -m flask --app app run
 ```
 
-Abre <http://127.0.0.1:5000>. Los pacientes pueden registrarse desde `/register`.
+Abre [DermaCare](http://127.0.0.1:5000).
 
-Para crear una cuenta de administrador, ejecuta este comando en otra terminal. Flask solicitará nombre, correo y contraseña.
+## Credenciales
 
-```powershell
-.\.venv\Scripts\python.exe -m flask --app app crear-admin
-```
+- **MySQL local.** La app usa `localhost:3306`, usuario `root`, contraseña vacía y base `dermacare` por defecto. Si tu conexión usa otros datos, configura `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD` o `MYSQL_DB` en PowerShell antes de iniciar.
+- **Administrador.** Crea la cuenta desde PowerShell. El comando te pide nombre, apellidos, correo y contraseña.
 
-Para habilitar las reservas, registra una clínica y sus horarios, crea un servicio y asigna a un dermatólogo con disponibilidad.
+  ```powershell
+  .\.venv\Scripts\python.exe -m flask --app app crear-admin
+  ```
 
-El dermatólogo usa el mismo inicio de sesión con la cuenta creada en administración. Desde su agenda puede registrar una consulta para una cita confirmada que ya haya comenzado. Después puede agregar diagnósticos, tratamientos y seguimientos.
+- **Paciente.** Crea tu cuenta en [Registro](http://127.0.0.1:5000/register).
+- **Dermatólogo.** Crea la cuenta desde la sección **Dermatólogos** del panel de administración.
 
-Para guardar fotografías de hasta 5 MB, configura el servidor MySQL con un valor de `max_allowed_packet` de al menos 16 MB.
+## Cómo ejecutar la base de datos
 
-## Avisos por correo
+1. Conéctate a MySQL 8.0.16 o posterior en MySQL Workbench con una cuenta con permisos `CREATE` y `REFERENCES` sobre la base.
+2. Abre [database/dermacare.sql](database/dermacare.sql) desde **File → Open SQL Script** y ejecuta todo el archivo con el botón del rayo.
+3. Actualiza **Schemas** y comprueba que `dermacare` tenga 21 tablas en una instalación nueva.
 
-El centro de avisos funciona con la base MySQL. Para enviar correos a quienes activaron esa opción, configura un servidor SMTP con TLS implícito mediante las variables DERMACARE_SMTP_HOST, DERMACARE_SMTP_PORT (465 por defecto) y DERMACARE_SMTP_FROM. Si el servidor pide autenticación, configura DERMACARE_SMTP_USER y DERMACARE_SMTP_PASSWORD.
+Puedes ejecutar el script de nuevo y conservar los datos existentes. Si el servidor ya te asignó una base, omite `CREATE DATABASE` y ajusta `USE dermacare` y `MYSQL_DB` al nombre asignado.
 
-Ejecuta este comando desde el entorno de la aplicación. Procesa hasta 100 avisos pendientes por ejecución y se puede programar para que se ejecute periódicamente.
-
-~~~powershell
-.\.venv\Scripts\python.exe -m flask --app app enviar-avisos
-~~~
+Para fotos de hasta 5 MB, pide al administrador de MySQL que configure `max_allowed_packet` en al menos 16 MB si el límite actual es menor.
