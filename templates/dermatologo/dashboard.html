@@ -1,8 +1,16 @@
 {% extends "dermatologo/base.html" %}
 {% set titulo = 'Portal de dermatología' %}
 {% block clinica %}
+<dl class="mb-6 grid gap-4 sm:grid-cols-3">
+    <div class="{{ ui.card }}">
+        <dt class="text-sm">Citas de hoy</dt><dd class="mt-2 text-2xl font-semibold">{{ citas|length }}</dd>
+        <dd class="text-sm text-slate-600">{{ confirmadas }} confirmadas · {{ pendientes }} pendientes</dd>
+    </div>
+    <div class="{{ ui.card }}"><dt class="text-sm">Consultas confirmadas por atender hoy</dt><dd class="mt-2 text-2xl font-semibold">{{ proximas }}</dd></div>
+    <div class="{{ ui.card }}"><dt class="text-sm">Pacientes atendidos este mes</dt><dd class="mt-2 text-2xl font-semibold">{{ resumen.atendidos }}</dd></div>
+</dl>
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-    <h2 class="text-lg font-semibold">Próximas citas</h2>
+    <h2 class="text-lg font-semibold">Citas del día · {{ hoy.strftime('%d/%m/%Y') }}</h2>
     <a class="{{ ui.secondary }}" href="{{ url_for('dermatologo_citas') }}">Ver agenda completa</a>
 </div>
 {{ listado_citas(citas) }}

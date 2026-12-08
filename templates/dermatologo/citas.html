@@ -1,7 +1,9 @@
 {% extends "dermatologo/base.html" %}
 {% set titulo = 'Agenda' %}
 {% block clinica %}
-<form method="get" class="mb-5 flex items-end gap-3">
+<form method="get" class="mb-5 flex flex-wrap items-end gap-3">
+    {{ ui.buscar('Paciente o servicio') }}
+    {{ ui.fechas() }}
     <label class="text-sm">Estado
         <select name="estado" class="{{ ui.field }}">
             <option value="">Todos</option>
@@ -11,6 +13,9 @@
         </select>
     </label>
     <button class="{{ ui.secondary }}">Filtrar</button>
+    <a class="{{ ui.secondary }}" href="{{ url_for('dermatologo_citas') }}">Limpiar filtros</a>
 </form>
+<p class="mb-3 text-sm text-slate-600">{{ paginas.total }} citas asignadas</p>
 {{ listado_citas(citas) }}
+{{ ui.paginacion(paginas) }}
 {% endblock %}

@@ -4,6 +4,7 @@
 <a class="{{ ui.secondary }} mb-5" href="{{ url_for('dermatologo_pacientes') }}">Volver a pacientes</a>
 <section class="{{ ui.card }} mb-5">
     <h2 class="text-lg font-semibold">{{ paciente.nombre }}</h2>
+    <p class="mt-2 text-sm text-slate-600">{{ paciente.expediente }} · {{ paciente.edad }} años</p>
     <dl class="mt-4 grid gap-3 sm:grid-cols-2">
         {{ ui.datum('Fecha de nacimiento', paciente.fecha_nacimiento.strftime('%d/%m/%Y')) }}
         {{ ui.datum('Teléfono', paciente.telefono) }}
@@ -17,7 +18,10 @@
         <p class="text-sm text-slate-600">{{ consulta.fecha_atencion.strftime('%d/%m/%Y %H:%M') }} UTC</p>
         <dl class="my-4 space-y-3">
             {{ ui.datum('Antecedentes', consulta.antecedentes or '—') }}
-            {{ ui.datum('Hallazgos', consulta.hallazgos or '—') }}
+            {% if consulta.motivo %}{{ ui.datum('Motivo de consulta', consulta.motivo) }}{% endif %}
+            {% if consulta.sintomas %}{{ ui.datum('Síntomas', consulta.sintomas) }}{% endif %}
+            {{ ui.datum('Exploración física', consulta.exploracion or consulta.hallazgos or '—') }}
+            {{ ui.datum('Diagnóstico principal', consulta.diagnostico or '—') }}
             {{ ui.datum('Notas clínicas', consulta.notas_clinicas or '—') }}
         </dl>
         <a class="{{ ui.secondary }}" href="{{ url_for('dermatologo_diagnosticos', consulta=consulta.id) }}">Diagnósticos y tratamientos</a>

@@ -1,0 +1,29 @@
+{% extends "administrador/base.html" %}
+{% set titulo = 'Reprogramar cita' %}
+{% block admin_content %}
+<a class="{{ ui.secondary }} mb-4" href="{{ url_for('administrador_citas', cita=cita.id, _anchor='cita-' ~ cita.id) }}">Volver a la cita</a>
+<section class="{{ ui.card }} max-w-3xl space-y-5">
+    <h2 class="font-semibold">{{ cita.paciente }} · {{ cita.servicio }}</h2>
+    <p class="text-sm text-slate-600">{{ cita.clinica }}</p>
+    <form method="get" class="flex flex-wrap items-end gap-3">
+        <label class="block text-sm">Dermatólogo
+            <select name="dermatologo_id" required class="{{ ui.field }}">
+                <option value="">Selecciona</option>
+                {% for item in profesionales %}<option value="{{ item.id }}" {% if profesional and item.id == profesional.id %}selected{% endif %}>{{ item.nombre }}</option>{% endfor %}
+            </select>
+        </label>
+        <label class="block text-sm">Fecha <input type="date" name="fecha" value="{{ fecha }}" min="{{ hoy }}" max="{{ limite }}" required class="{{ ui.field }}"></label>
+        <button class="{{ ui.secondary }}">Consultar horarios</button>
+    </form>
+    {% if horarios %}
+    <form method="post" class="space-y-3" data-confirm="¿Guardar la nueva fecha y hora de esta cita?">
+        {{ ui.csrf() }}
+        <input type="hidden" name="dermatologo_id" value="{{ profesional.id }}">
+        <input type="hidden" name="fecha" value="{{ fecha }}">
+        {{ ui.horarios(horarios) }}
+        {% if horarios.values()|select|list %}<button class="{{ ui.primary }}">Guardar nuevo horario</button>
+        {% else %}<p class="text-sm text-slate-600">Elige otra fecha para ver más horarios.</p>{% endif %}
+    </form>
+    {% elif profesional %}<p class="text-sm text-slate-600">No hay horarios para la fecha seleccionada.</p>{% endif %}
+</section>
+{% endblock %}

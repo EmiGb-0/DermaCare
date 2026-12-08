@@ -1,16 +1,21 @@
 {% extends "administrador/base.html" %}
 {% set titulo = 'Panel administrativo' %}
 {% block admin_content %}
-{{ totales(resumen, [('pacientes', 'Pacientes activos', 'pacientes'), ('dermatologos', 'Dermatólogos activos', 'dermatologos'), ('pendientes', 'Solicitudes pendientes', 'horario'), ('servicios', 'Servicios activos', 'servicios')]) }}
+{{ totales(resumen, [('pacientes', 'Pacientes activos', 'pacientes'), ('altas', 'Pacientes nuevos este mes', 'usuarios'), ('dermatologos', 'Dermatólogos activos', 'dermatologos'), ('hoy', 'Citas del día', 'citas'), ('pendientes', 'Solicitudes pendientes', 'horario'), ('servicios', 'Servicios activos', 'servicios')]) }}
+<nav aria-label="Accesos rápidos" class="mb-6 flex flex-wrap gap-3">
+    <a class="{{ ui.secondary }} gap-2" href="{{ url_for('administrador_dermatologos', _anchor='formulario') }}">{{ icono('dermatologos') }} Registrar dermatólogo</a>
+    <a class="{{ ui.secondary }} gap-2" href="{{ url_for('administrador_usuarios') }}">{{ icono('usuarios') }} Gestionar usuarios</a>
+    <a class="{{ ui.secondary }} gap-2" href="{{ url_for('administrador_configuracion') }}">{{ icono('horario') }} Configurar horarios</a>
+</nav>
 <section class="{{ ui.card }}">
     <div class="mb-5 flex items-center justify-between gap-3">
-        <h2 class="text-lg font-semibold">Próximas citas</h2>
+        <h2 class="text-lg font-semibold">Agenda de hoy · {{ hoy.strftime('%d/%m/%Y') }}</h2>
         <a class="{{ ui.secondary }} gap-2" href="{{ url_for('administrador_citas') }}">{{ icono('citas') }} Gestionar citas</a>
     </div>
     {% for cita in proximas %}
-        <a class="flex flex-wrap justify-between gap-2 border-t border-[#e4ebe8] py-3 text-sm hover:text-[#176b66]" href="{{ url_for('administrador_citas', _anchor='cita-' ~ cita.id) }}">
-            <span>{{ cita.paciente }} · {{ cita.servicio }}</span><span>{{ cita.local.strftime('%d/%m/%Y %H:%M') }} · {{ estados[cita.estado] }}</span>
+        <a class="flex flex-wrap justify-between gap-2 border-t border-[#e4ebe8] py-3 text-sm hover:text-[#176b66]" href="{{ url_for('administrador_citas', cita=cita.id, _anchor='cita-' ~ cita.id) }}">
+            <span>{{ cita.paciente }} · {{ cita.profesional or 'Sin asignar' }} · {{ cita.servicio }}</span><span>{{ cita.local.strftime('%H:%M') }} · {{ estados[cita.estado] }}</span>
         </a>
-    {% else %}<p class="text-sm text-slate-600">No hay citas próximas.</p>{% endfor %}
+    {% else %}<p class="text-sm text-slate-600">No hay citas para hoy.</p>{% endfor %}
 </section>
 {% endblock %}

@@ -6,13 +6,32 @@
 <div class="space-y-5">
 {% for tratamiento in tratamientos %}
 <article class="{{ ui.card }}">
-    <div class="flex flex-wrap justify-between gap-3"><h2 class="text-lg font-semibold">{{ tratamiento.nombre }}</h2>{{ ui.badge(estados[tratamiento.estado]) }}</div>
+    <div class="flex flex-wrap justify-between gap-3"><h2 class="text-lg font-semibold">{{ tratamiento.nombre }}</h2>{{ ui.badge(estados[estado_tratamiento(tratamiento)]) }}</div>
     <p class="mt-2 text-sm text-[#647570]">{{ tratamiento.servicio }} · {{ tratamiento.fecha_inicio.strftime('%d/%m/%Y') }}</p>
     <dl class="mt-5 grid gap-4 sm:grid-cols-3">
-        {{ ui.datum('Indicaciones', tratamiento.indicaciones) }}
+        <div><dt class="{{ ui.muted }} mb-2">Indicaciones</dt><dd class="whitespace-pre-wrap text-sm">{{ tratamiento.indicaciones }}</dd></div>
         {{ ui.datum('Frecuencia', tratamiento.frecuencia or '—') }}
         {{ ui.datum('Profesional', tratamiento.profesional or '—') }}
+        {% if tratamiento.recomendaciones %}
+        <div class="sm:col-span-3"><dt class="{{ ui.muted }} mb-2">Recomendaciones</dt><dd class="whitespace-pre-wrap text-sm">{{ tratamiento.recomendaciones }}</dd></div>
+        {% endif %}
     </dl>
+    {% set historial = versiones|selectattr('tratamiento_id', 'equalto', tratamiento.id)|list %}
+    {% if historial %}
+    <details class="mt-5 border-t border-[#e4ebe8] pt-4">
+        <summary class="cursor-pointer text-sm font-medium text-[#176b66]">Versiones anteriores compartidas</summary>
+        <ol class="mt-3 space-y-3">
+            {% for version in historial %}
+            <li class="rounded-lg bg-[#f7f9f8] p-3 text-sm">
+                <p class="mb-2 font-medium">Versión reemplazada el {{ version.fecha_cambio.strftime('%d/%m/%Y') }}</p>
+                <p class="whitespace-pre-wrap">{{ version.indicaciones_anteriores }}</p>
+                {% if version.frecuencia_anterior %}<p class="mt-2">Frecuencia · {{ version.frecuencia_anterior }}</p>{% endif %}
+                {% if version.recomendaciones_anteriores %}<p class="mt-2 whitespace-pre-wrap">Recomendaciones · {{ version.recomendaciones_anteriores }}</p>{% endif %}
+            </li>
+            {% endfor %}
+        </ol>
+    </details>
+    {% endif %}
 </article>
 {% else %}<p class="text-sm text-[#647570]">Todavía no tienes tratamientos registrados.</p>{% endfor %}
 </div>

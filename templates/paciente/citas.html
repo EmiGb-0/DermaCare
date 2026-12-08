@@ -13,11 +13,12 @@
     </div>
     <dl class="my-4 grid gap-4 sm:grid-cols-3">
         {{ ui.datum('Profesional', cita.profesional or 'Por asignar') }}
-        {{ ui.datum('Fecha y hora', cita.local.strftime('%d/%m/%Y · %H:%M')) }}
+        {{ ui.datum('Fecha y hora', cita.local.strftime('%d/%m/%Y · %H:%M') ~ ' · ' ~ cita.duracion ~ ' min') }}
         {{ ui.datum('Clínica', cita.clinica) }}
     </dl>
     {% if cita.motivo %}<details class="mb-4 text-sm"><summary class="cursor-pointer text-[#176b66]">Ver motivo</summary><p class="mt-2 whitespace-pre-line">{{ cita.motivo }}</p></details>{% endif %}
     <div class="flex flex-wrap gap-3">
+        <a class="{{ ui.secondary }}" href="{{ url_for('paciente_detalle_cita', cita_id=cita.id) }}">Ver detalles</a>
         <a class="{{ ui.secondary }}" href="{{ url_for('paciente_solicitar_cita', cita=cita.id) }}">Reprogramar cita</a>
         <form method="post" action="{{ url_for('paciente_cancelar_cita', cita_id=cita.id) }}" data-cancel>
             {{ ui.csrf() }}<button class="{{ ui.secondary }} text-red-700">Cancelar cita</button>
@@ -26,4 +27,5 @@
 </article>
 {% else %}<p class="text-sm text-[#647570]">No tienes próximas citas.</p>{% endfor %}
 </div>
+{{ ui.paginacion(paginas) }}
 {% endblock %}

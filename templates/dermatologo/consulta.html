@@ -10,9 +10,11 @@
             {% for cita in citas %}<option value="{{ cita.id }}" {% if cita_id == cita.id %}selected{% endif %}>{{ cita.paciente }} · {{ cita.servicio }} · {{ cita.local.strftime('%d/%m/%Y %H:%M') }}</option>{% endfor %}
         </select>
     </label>
-    <label class="block text-sm">Antecedentes <textarea name="antecedentes" maxlength="4000" rows="3" class="{{ ui.field }}"></textarea></label>
-    <label class="block text-sm">Hallazgos <textarea name="hallazgos" required maxlength="4000" rows="4" class="{{ ui.field }}"></textarea></label>
-    <label class="block text-sm">Notas clínicas <textarea name="notas" maxlength="4000" rows="4" class="{{ ui.field }}"></textarea></label>
+    {% for campo, etiqueta, maximo, requerido in [('motivo','Motivo de consulta',500,true),('sintomas','Síntomas',4000,true),('exploracion','Exploración física',4000,true),('diagnostico','Diagnóstico principal',4000,true),('antecedentes','Antecedentes',4000,false),('notas','Notas clínicas',4000,false)] %}
+        <label class="block text-sm">{{ etiqueta }}
+            <textarea name="{{ campo }}" maxlength="{{ maximo }}" rows="3" {% if requerido %}required{% endif %} class="{{ ui.field }}">{{ request.form.get(campo, '') }}</textarea>
+        </label>
+    {% endfor %}
     <button class="{{ ui.primary }}">Guardar consulta</button>
     <p class="text-sm text-slate-600">Al registrar la consulta, la cita se marca como completada.</p>
 </form>

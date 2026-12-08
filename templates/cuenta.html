@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "paciente/ui.html" as ui %}
+{% block title %}Mi cuenta | DermaCare{% endblock %}
+{% block content %}
+<script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js"></script>
+<main class="mx-auto max-w-4xl p-5 sm:p-8">
+    <a href="{{ url_for(inicio) }}" class="{{ ui.secondary }}">Volver al inicio</a>
+    <h1 class="my-5 text-2xl font-semibold">Mi cuenta</h1>
+    {{ ui.avisos(get_flashed_messages(with_categories=true)) }}
+    <form method="post" class="grid items-start gap-5 md:grid-cols-2">
+        {{ ui.csrf() }}
+        <section class="{{ ui.card }} space-y-4">
+            <h2 class="text-lg font-semibold">Datos personales</h2>
+            {{ ui.input('nombre', 'Nombre', datos.get('nombre', ''), autocomplete='given-name') }}
+            {{ ui.input('apellidos', 'Apellidos', datos.get('apellidos', ''), maximo=150, autocomplete='family-name') }}
+            {{ ui.input('correo', 'Correo electrónico', datos.get('correo', ''), 'email', 254, 'email', patron='[^@]+@[^@]+[.][^@]+', ayuda='Ingresa un correo con un dominio válido.') }}
+            {{ ui.telefono(datos.get('telefono') or '', obligatorio=g.usuario.rol == 'dermatologo') }}
+            {{ ui.preferencias(datos.get('avisos_correo')) }}
+        </section>
+        <section class="{{ ui.card }} space-y-4">
+            <h2 class="text-lg font-semibold">Cambiar contraseña</h2>
+            {{ ui.input('actual', 'Contraseña actual', '', 'password', 128, 'current-password', false) }}
+            {{ ui.clave_nueva(false) }}
+        </section>
+        <div class="flex justify-end md:col-span-2"><button class="{{ ui.primary }}">Guardar cambios</button></div>
+    </form>
+</main>
+{{ ui.alertas() }}
+{% endblock %}

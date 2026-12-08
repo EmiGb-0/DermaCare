@@ -25,22 +25,59 @@
     <a class="{{ ui.secondary }}" href="{{ url_for('administrador_pacientes') }}">Volver al listado</a>
 </form>
 {% endif %}
+{% if paciente_editado %}
+<section id="asignaciones" class="{{ ui.card }} mb-5 max-w-3xl space-y-3">
+    <h2 class="text-lg font-semibold">Dermatólogos asignados</h2>
+    <ul class="space-y-2 text-sm">
+        {% for asignacion in asignaciones %}
+        <li>{{ asignacion.nombre }} · Desde {{ asignacion.fecha_inicio.strftime('%d/%m/%Y') }}
+            {% if asignacion.fecha_fin %} hasta {{ asignacion.fecha_fin.strftime('%d/%m/%Y') }}{% endif %}
+            {% if asignacion.estado == 'inactivo' %} · Inactivo{% endif %}
+        </li>
+        {% else %}<li>Sin asignaciones vigentes.</li>{% endfor %}
+    </ul>
+    {% if paciente_editado.estado == 'activo' and dermatologos %}
+    <form method="post" action="{{ url_for('administrador_asignar_paciente', paciente_id=paciente_editado.id) }}" class="flex flex-wrap items-end gap-3">
+        {{ ui.csrf() }}
+        <label class="text-sm">Dermatólogo
+            <select name="dermatologo_id" required class="{{ ui.field }}">
+                <option value="">Selecciona</option>
+                {% for doctor in dermatologos %}<option value="{{ doctor.id }}">{{ doctor.nombre }}</option>{% endfor %}
+            </select>
+        </label>
+        <label class="text-sm">Fecha de fin (opcional)
+            <input type="date" name="fecha_fin" min="{{ hoy }}" class="{{ ui.field }}">
+        </label>
+        <button class="{{ ui.primary }} gap-2">{{ icono('agregar') }} Asignar dermatólogo</button>
+    </form>
+    {% elif paciente_editado.estado == 'inactivo' %}<p class="text-sm">Reactiva la cuenta del paciente para asignarle un dermatólogo.</p>
+    {% else %}<p class="text-sm">Registra un dermatólogo activo para crear una asignación.</p>{% endif %}
+</section>
+{% endif %}
+<form method="get" class="mb-4 flex flex-wrap items-end gap-3">
+    {{ ui.buscar('Nombre, correo, teléfono o documento') }}{{ ui.estado_filtro() }}
+    <button class="{{ ui.secondary }}">Filtrar</button>
+</form>
+<p class="mb-3 text-sm text-slate-600">{{ paginas.total }} pacientes</p>
 <div class="{{ ui.card }} overflow-x-auto">
 <table class="w-full min-w-[820px] text-left text-sm">
-    <thead><tr>{% for etiqueta in ['Paciente', 'Documento', 'Teléfono', 'Cuenta', 'Tratamiento', 'Acciones'] %}<th class="p-3" scope="col">{{ etiqueta }}</th>{% endfor %}</tr></thead>
+    <thead><tr>{% for etiqueta in ['Paciente', 'Documento', 'Teléfono', 'Fecha de registro', 'Cuenta', 'Tratamiento', 'Acciones'] %}<th class="p-3" scope="col">{{ etiqueta }}</th>{% endfor %}</tr></thead>
     <tbody>{% for paciente in pacientes %}
     <tr class="border-t border-[#e4ebe8]">
         <td class="p-3">{{ paciente.nombre }} {{ paciente.apellidos }}<br><span class="text-xs text-slate-600">{{ paciente.correo }}</span></td>
         <td class="p-3">{{ paciente.tipo_documento }} · {{ paciente.numero_documento }}</td><td class="p-3">{{ paciente.telefono }}</td>
+        <td class="p-3">{{ paciente.fecha_registro.strftime('%d/%m/%Y') }}</td>
         <td class="p-3">{{ paciente.estado|capitalize }}</td><td class="p-3">{{ 'En curso' if paciente.en_tratamiento else '—' }}</td>
         <td class="p-3">
             <div class="flex flex-wrap gap-2">
                 <a class="{{ ui.secondary }} gap-2" href="{{ url_for('administrador_pacientes', id=paciente.id, _anchor='formulario') }}">{{ icono('editar') }} Editar</a>
+                <a class="{{ ui.secondary }}" href="{{ url_for('administrador_pacientes', id=paciente.id, _anchor='asignaciones') }}">Asignaciones</a>
                 {{ estado_cuenta(paciente.usuario_id, paciente.estado, 'pacientes') }}
             </div>
         </td>
     </tr>
-    {% else %}<tr><td class="p-3" colspan="6">No hay pacientes registrados.</td></tr>{% endfor %}</tbody>
+    {% else %}<tr><td class="p-3" colspan="7">No hay pacientes que coincidan con el filtro.</td></tr>{% endfor %}</tbody>
 </table>
 </div>
+{{ ui.paginacion(paginas) }}
 {% endblock %}

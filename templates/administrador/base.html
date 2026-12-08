@@ -16,6 +16,9 @@
                 </a>
             {% endfor %}
         </nav>
+        <div class="mt-4 flex flex-wrap gap-2">
+            <a class="{{ ui.secondary }}" href="{{ url_for('mi_cuenta') }}">Mi cuenta</a>{{ ui.enlace_avisos() }}
+        </div>
         <form class="mt-5" method="post" action="{{ url_for('logout') }}">
             {{ ui.csrf() }}<button class="{{ ui.secondary }} gap-2">{{ icono('salir') }} Cerrar sesión</button>
         </form>
@@ -78,7 +81,7 @@
 {% endmacro %}
 
 {% macro gestionar_horarios(horarios, id) %}
-<section class="{{ ui.card }} space-y-4">
+<section id="horarios" class="{{ ui.card }} space-y-4">
     <h2 class="flex items-center gap-2 text-lg font-semibold">{{ icono('horario', 'size-5 text-[#176b66]') }} Horarios semanales</h2>
     {% for horario in horarios %}
     <form method="post" class="flex items-center justify-between gap-3 border-b border-[#e4ebe8] pb-2">

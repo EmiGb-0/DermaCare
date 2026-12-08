@@ -16,16 +16,18 @@
     {% if citas %}
     <div class="overflow-x-auto">
     <table class="min-w-[560px] w-full text-left text-sm">
-        <thead class="bg-[#f7f9f8]"><tr>{% for encabezado in ['Fecha y hora', 'Profesional', 'Servicio', 'Estado'] %}<th scope="col" class="p-3">{{ encabezado }}</th>{% endfor %}</tr></thead>
+        <thead class="bg-[#f7f9f8]"><tr>{% for encabezado in ['Fecha y hora', 'Profesional', 'Servicio', 'Estado', 'Acciones'] %}<th scope="col" class="p-3">{{ encabezado }}</th>{% endfor %}</tr></thead>
         <tbody>{% for cita in citas %}
         <tr class="border-t border-[#e4ebe8]">
             <td class="p-3">{{ cita.local.strftime('%d/%m/%Y · %H:%M') }}</td>
             <td class="p-3">{{ cita.profesional or 'Sin asignar' }}</td>
             <td class="p-3">{{ cita.servicio }}</td>
             <td class="p-3">{{ ui.badge(estados[cita.estado]) }}</td>
+            <td class="p-3"><a href="{{ url_for('paciente_detalle_cita', cita_id=cita.id) }}" class="text-[#176b66] underline">Ver detalles</a></td>
         </tr>{% endfor %}</tbody>
     </table>
     </div>
     {% else %}<p class="text-sm text-[#647570]">No hay citas para este filtro.</p>{% endif %}
 </div>
+{{ ui.paginacion(paginas) }}
 {% endblock %}

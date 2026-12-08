@@ -40,7 +40,8 @@
         <header class="flex min-h-[88px] items-center justify-between gap-3 border-b border-[#e4ebe8] bg-white px-4 md:px-8">
             <p class="text-xl font-semibold">{{ section_title|default(title) }}</p>
             <div class="flex items-center gap-4">
-                                <details class="relative border-l border-[#e4ebe8] pl-4">
+                {{ ui.enlace_avisos() }}
+                <details class="relative border-l border-[#e4ebe8] pl-4">
                     <summary class="flex cursor-pointer list-none items-center gap-3 rounded-lg">
                         <span class="grid size-10 place-items-center rounded-full bg-[#eaf4f0]">{{ icon('234bd') }}</span>
                         <span><span class="block text-sm font-medium">{{ g.paciente.nombre }} {{ g.paciente.apellidos }}</span><span class="block text-xs text-[#647570]">Paciente</span></span>

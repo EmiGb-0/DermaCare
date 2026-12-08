@@ -4,15 +4,30 @@
 <div class="grid items-start gap-5 xl:grid-cols-2">
 <section class="{{ ui.card }}">
     <h2 class="mb-4 text-lg font-semibold">Equipo médico</h2>
+    <form method="get" class="mb-4 flex flex-wrap items-end gap-3">
+        {{ ui.buscar('Buscar dermatólogo') }}{{ ui.estado_filtro() }}
+        <button class="{{ ui.secondary }}">Filtrar</button>
+    </form>
+    <p class="mb-3 text-sm text-slate-600">{{ paginas.total }} dermatólogos</p>
     {% for persona in dermatologos %}
     <div class="flex items-center justify-between gap-3 border-t border-[#e4ebe8] py-3">
-        <div><p class="font-medium">{{ persona.nombre }} {{ persona.apellidos }}</p><p class="text-sm text-slate-600">{{ persona.especialidad }} · {{ persona.estado|capitalize }}</p></div>
+        <div>
+            <p class="font-medium">{{ persona.nombre }} {{ persona.apellidos }}</p>
+            <p class="text-sm text-slate-600">{{ persona.especialidad }} · {{ persona.estado|capitalize }}</p>
+            <p class="break-all text-sm text-slate-600">{{ persona.correo }}</p>
+            {% if persona.horarios %}
+            <details class="text-sm"><summary class="cursor-pointer text-[#176b66]">Ver horario semanal</summary>
+                <ul>{% for horario in persona.horarios %}<li>{{ dias_semana[horario.dia_semana - 1] }} · {{ horario.inicio }}–{{ horario.fin }}</li>{% endfor %}</ul>
+            </details>
+            {% else %}<p class="text-sm text-slate-600">Sin horario asignado</p>{% endif %}
+        </div>
         <a class="{{ ui.secondary }}" href="{{ url_for('administrador_dermatologos', id=persona.id) }}">Gestionar</a>
     </div>
     {% else %}<p class="text-sm text-slate-600">No hay dermatólogos registrados.</p>{% endfor %}
+    {{ ui.paginacion(paginas) }}
 </section>
 <div class="space-y-5">
-    <form class="{{ ui.card }} space-y-4" method="post" action="{{ url_for('administrador_dermatologos') }}">
+    <form id="formulario" class="{{ ui.card }} space-y-4" method="post" action="{{ url_for('administrador_dermatologos') }}">
         <h2 class="text-lg font-semibold">{{ 'Editar dermatólogo' if dermatologo else 'Nuevo dermatólogo' }}</h2>
         {{ ui.csrf() }}
         {% if dermatologo %}<input type="hidden" name="id" value="{{ dermatologo.id }}">{% endif %}

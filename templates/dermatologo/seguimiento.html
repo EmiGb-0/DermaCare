@@ -14,7 +14,7 @@
 {% else %}<p class="{{ ui.card }} text-sm text-slate-600">Aún no hay tratamientos registrados.</p>{% endif %}
 {% if tratamiento %}
 <div class="grid items-start gap-5 xl:grid-cols-2">
-    <form method="post" class="{{ ui.card }} space-y-4">
+    <form method="post" enctype="multipart/form-data" class="{{ ui.card }} space-y-4">
         <h2 class="text-lg font-semibold">Registrar seguimiento</h2>{{ ui.csrf() }}
         <input type="hidden" name="tratamiento" value="{{ tratamiento.id }}">
         <label class="block text-sm">Evolución <textarea name="evolucion" required maxlength="4000" rows="4" class="{{ ui.field }}"></textarea></label>
@@ -27,17 +27,35 @@
                 {% endfor %}
             </select>
         </label>
+        {{ ui.fotografia(limite_foto) }}
         <button class="{{ ui.primary }}">Guardar seguimiento</button>
     </form>
     <section class="{{ ui.card }} space-y-4">
         <h2 class="text-lg font-semibold">{{ tratamiento.nombre }}</h2>
-        <p class="text-sm">{{ tratamiento.paciente }} · {{ estados[tratamiento.estado] }}</p>
+        <p class="text-sm">{{ tratamiento.paciente }} · {{ estados[estado_tratamiento(tratamiento)] }}</p>
+        <p class="text-sm">Diagnóstico · {{ tratamiento.diagnostico }}</p>
+        <a class="{{ ui.secondary }}" href="{{ url_for('dermatologo_historial', paciente=tratamiento.paciente_id) }}">Abrir expediente</a>
         {% for item in seguimientos %}
         <article class="border-t border-[#e4ebe8] pt-3">
             <h3 class="font-medium">{{ item.fecha.strftime('%d/%m/%Y') }}</h3>
             <p class="whitespace-pre-wrap text-sm">{{ item.evolucion }}</p>
             {% if item.observaciones %}<p class="mt-2 whitespace-pre-wrap text-sm">{{ item.observaciones }}</p>{% endif %}
             {% if item.proxima_revision %}<p class="mt-2 text-sm text-slate-600">Próxima revisión · {{ item.proxima_revision.strftime('%d/%m/%Y') }}</p>{% endif %}
+            <div class="mt-2 flex flex-wrap gap-2">
+                {% for foto in fotos if foto.seguimiento_id == item.id %}
+                <a href="{{ url_for('dermatologo_foto', foto_id=foto.id) }}" class="text-sm text-[#176b66] underline">Fotografía clínica {{ loop.index }}</a>
+                {% endfor %}
+            </div>
+            <details class="mt-3">
+                <summary class="cursor-pointer text-sm font-medium text-[#176b66]">Adjuntar fotografía</summary>
+                <form method="post" enctype="multipart/form-data" class="mt-3 space-y-3">
+                    {{ ui.csrf() }}
+                    <input type="hidden" name="tratamiento" value="{{ tratamiento.id }}">
+                    <input type="hidden" name="seguimiento" value="{{ item.id }}">
+                    {{ ui.fotografia(limite_foto, true) }}
+                    <button class="{{ ui.secondary }}" name="accion" value="adjuntar">Adjuntar fotografía</button>
+                </form>
+            </details>
         </article>
         {% else %}<p class="text-sm text-slate-600">Aún no hay seguimientos para este tratamiento.</p>{% endfor %}
     </section>

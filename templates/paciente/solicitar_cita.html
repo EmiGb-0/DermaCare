@@ -54,14 +54,11 @@
         <input type="hidden" name="profesional" value="{{ profesional.id }}">
         <input type="hidden" name="clinica" value="{{ clinica.id }}">
         <input type="hidden" name="fecha" value="{{ fecha }}">
-        <label class="block text-sm">Horario disponible
-            <select name="horario" class="{{ ui.field }}" required>
-                <option value="">Selecciona</option>
-                {% for hora in horarios %}<option>{{ hora }}</option>{% endfor %}
-            </select>
-        </label>
+        {{ ui.horarios(horarios) }}
         <label class="block text-sm">Motivo (opcional)<textarea class="{{ ui.field }}" name="motivo" maxlength="500">{{ motivo }}</textarea></label>
+        {% if not horarios.values()|select|list %}<p class="text-sm text-slate-600">Elige otra fecha para ver más horarios.</p>{% else %}
         <button class="{{ ui.primary }} w-full">{{ 'Solicitar reprogramación' if cita else 'Solicitar cita' }}</button>
+        {% endif %}
     </form>
     {% elif completa %}<p class="text-sm text-[#647570]">No hay horarios disponibles para esa fecha. Puedes consultar otro día dentro de los próximos 90 días.</p>
     {% else %}<p class="text-sm text-[#647570]">Consulta los horarios para continuar.</p>{% endif %}

@@ -27,4 +27,21 @@
     {% if clinica %}{{ gestionar_horarios(horarios, clinica.id) }}{% endif %}
 </div>
 </div>
+<section class="{{ ui.card }} mt-5 space-y-3">
+    <h2 class="text-lg font-semibold">Horarios de los dermatólogos</h2>
+    {% for doctor in equipo|groupby('id') %}
+        {% set persona = doctor.list[0] %}
+        <div class="flex flex-wrap items-start justify-between gap-3 border-t border-[#e4ebe8] pt-3 text-sm">
+            <div>
+                <p class="font-medium">{{ persona.nombre }} · {{ persona.estado|capitalize }}</p>
+                <ul class="mt-1 text-slate-600">
+                    {% for horario in doctor.list if horario.dia_semana %}
+                    <li>{{ dias_semana[horario.dia_semana - 1] }} · {{ horario.inicio }}–{{ horario.fin }}</li>
+                    {% else %}<li>Sin horario asignado.</li>{% endfor %}
+                </ul>
+            </div>
+            <a href="{{ url_for('administrador_dermatologos', id=persona.id, _anchor='horarios') }}" class="{{ ui.secondary }}">Gestionar horario</a>
+        </div>
+    {% else %}<p class="text-sm text-slate-600">Registra un dermatólogo para asignarle horario.</p>{% endfor %}
+</section>
 {% endblock %}

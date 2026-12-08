@@ -22,6 +22,20 @@
     <a class="{{ ui.secondary }}" href="{{ url_for('administrador_usuarios') }}">Volver al listado</a>
 </form>
 {% endif %}
+<form method="get" class="mb-4 flex flex-wrap items-end gap-3">
+    {{ ui.buscar('Nombre o correo') }}
+    <label class="text-sm">Rol
+        <select name="rol" class="{{ ui.field }}">
+            <option value="">Todos los roles</option>
+            {% for valor, etiqueta in [('administrador','Administrador'),('dermatologo','Dermatólogo'),('paciente','Paciente')] %}
+            <option value="{{ valor }}" {% if request.args.get('rol') == valor %}selected{% endif %}>{{ etiqueta }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    {{ ui.estado_filtro() }}
+    <button class="{{ ui.secondary }}">Filtrar</button>
+</form>
+<p class="mb-3 text-sm text-slate-600">{{ paginas.total }} usuarios</p>
 <div class="{{ ui.card }} overflow-x-auto">
 <table class="w-full min-w-[760px] text-left text-sm">
     <thead><tr>{% for etiqueta in ['Nombre', 'Correo', 'Rol', 'Estado', 'Acciones'] %}<th class="p-3" scope="col">{{ etiqueta }}</th>{% endfor %}</tr></thead>
@@ -39,4 +53,5 @@
     {% else %}<tr><td class="p-3" colspan="5">No hay usuarios registrados.</td></tr>{% endfor %}</tbody>
 </table>
 </div>
+{{ ui.paginacion(paginas) }}
 {% endblock %}

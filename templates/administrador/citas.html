@@ -1,7 +1,9 @@
 {% extends "administrador/base.html" %}
 {% set titulo = 'Citas' %}
 {% block admin_content %}
-<form method="get" class="mb-5 flex items-end gap-3">
+<form method="get" class="mb-5 flex flex-wrap items-end gap-3">
+    {{ ui.buscar('Paciente, dermatólogo o servicio') }}
+    {{ ui.fechas() }}
     <label class="text-sm">Estado
         <select name="estado" class="{{ ui.field }}">
             <option value="">Todos</option>
@@ -11,7 +13,9 @@
         </select>
     </label>
     <button class="{{ ui.secondary }} gap-2">{{ icono('filtro') }} Filtrar</button>
+    <a class="{{ ui.secondary }}" href="{{ url_for('administrador_citas') }}">Limpiar filtros</a>
 </form>
+<p class="mb-3 text-sm text-slate-600">{{ paginas.total }} citas</p>
 <div class="space-y-4">
 {% for cita in citas %}
 <article id="cita-{{ cita.id }}" class="{{ ui.card }} scroll-m-4">
@@ -19,15 +23,22 @@
     <dl class="my-4 grid gap-4 sm:grid-cols-3">
         {{ ui.datum('Fecha y hora', cita.local.strftime('%d/%m/%Y %H:%M')) }}
         {{ ui.datum('Clínica', cita.clinica) }}
-        {{ ui.datum('Dermatólogo', cita.profesional or 'Sin asignar') }}
+        {{ ui.datum('Dermatólogo', (cita.profesional ~ ' · Inactivo') if cita.estado_profesional == 'inactivo' else (cita.profesional or 'Sin asignar')) }}
     </dl>
     {% if cita.motivo %}<p class="mb-3 text-sm">Motivo de cita · {{ cita.motivo }}</p>{% endif %}
     {% if cita.motivo_cancelacion %}<p class="mb-3 text-sm">Motivo de cancelación · {{ cita.motivo_cancelacion }}</p>{% endif %}
     {% if cita.estado in ['pendiente','confirmada'] %}
     <div class="flex flex-wrap items-start gap-4 border-t border-[#e4ebe8] pt-4">
-        {% if cita.estado == 'pendiente' and cita.futura %}
+        {% if cita.futura %}
+        {% if cita.estado_paciente == 'activo' %}
+        <a class="{{ ui.secondary }} gap-2" href="{{ url_for('administrador_reprogramar_cita', cita_id=cita.id) }}">{{ icono('horario') }} Reprogramar cita</a>
+        {% endif %}
+        {% set reasignar = cita.estado == 'confirmada' %}
         {% set disponibles = profesionales|selectattr('servicio_id', 'equalto', cita.servicio_id)|list %}
-        {% if disponibles %}
+        {% if reasignar %}{% set disponibles = disponibles|rejectattr('id', 'equalto', cita.dermatologo_id)|list %}{% endif %}
+        {% if cita.estado_paciente != 'activo' %}
+        <p class="text-sm text-slate-600">La cuenta del paciente está inactiva. Reactívala antes de {{ 'reasignar' if reasignar else 'confirmar' }} la cita.</p>
+        {% elif disponibles %}
         <form method="post" class="flex flex-wrap items-end gap-2">
             {{ ui.csrf() }}<input type="hidden" name="cita_id" value="{{ cita.id }}">
             <label class="text-sm">Dermatólogo
@@ -36,8 +47,14 @@
                     {% for profesional in disponibles %}<option value="{{ profesional.id }}" {% if profesional.id == cita.dermatologo_id %}selected{% endif %}>{{ profesional.nombre }}</option>{% endfor %}
                 </select>
             </label>
+            {% if reasignar %}
+            <button class="{{ ui.secondary }} gap-2" name="estado" value="reasignar"
+                    data-confirm="¿Cambiar el dermatólogo y conservar la fecha y hora de esta cita?">{{ icono('editar') }} Reasignar cita</button>
+            {% else %}
             <button class="{{ ui.primary }} gap-2" name="estado" value="confirmada">{{ icono('confirmar') }} Confirmar cita</button>
+            {% endif %}
         </form>
+        {% elif reasignar %}<p class="text-sm text-slate-600">No hay otro dermatólogo activo asignado a este servicio.</p>
         {% else %}<p class="text-sm text-slate-600">Asigna un dermatólogo al servicio para confirmar esta cita.</p>{% endif %}
         {% endif %}
         {% if cita.estado == 'confirmada' and cita.termino %}
@@ -60,4 +77,5 @@
 </article>
 {% else %}<p class="text-sm text-slate-600">No hay citas para este filtro.</p>{% endfor %}
 </div>
+{{ ui.paginacion(paginas) }}
 {% endblock %}

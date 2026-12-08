@@ -8,9 +8,11 @@
     <h2 class="mb-4 text-lg font-semibold">Tu próxima cita</h2>
     {% if cita %}
     <p class="mb-3 font-medium">{{ cita.servicio }}</p>
-    <p class="mb-3 text-sm">{{ cita.local.strftime('%d/%m/%Y · %H:%M') }} · {{ cita.clinica }}</p>
+    <p class="mb-3 text-sm">{{ cita.local.strftime('%d/%m/%Y · %H:%M') }} · {{ cita.duracion }} min · {{ cita.clinica }}</p>
+    {% if cita.profesional %}<p class="mb-3 text-sm">{{ cita.profesional }}</p>{% endif %}
+    <p class="mb-3 text-sm">{{ cita.direccion }}</p>
     {{ ui.badge(estados[cita.estado]) }}
-    <a class="ml-4 text-sm text-[#176b66] hover:underline" href="{{ url_for('paciente_citas', _anchor='cita-' ~ cita.id) }}">Ver mi cita</a>
+    <a class="ml-4 text-sm text-[#176b66] hover:underline" href="{{ url_for('paciente_detalle_cita', cita_id=cita.id) }}">Ver mi cita</a>
     {% else %}
     <p class="mb-4 text-sm text-[#647570]">No tienes citas próximas.</p>
     <a class="{{ ui.primary }}" href="{{ url_for('paciente_solicitar_cita') }}">Agendar cita</a>
@@ -20,6 +22,8 @@
     <h2 class="mb-4 text-lg font-semibold">Indicaciones recientes</h2>
     {% if tratamiento %}
     <p class="font-medium">{{ tratamiento.nombre }}</p><p class="mt-2 whitespace-pre-line text-sm">{{ tratamiento.indicaciones }}</p>
+    <p class="mt-2 text-sm text-slate-600">{{ tratamiento.profesional or '' }} · {{ tratamiento.fecha_inicio.strftime('%d/%m/%Y') }}{% if tratamiento.frecuencia %} · {{ tratamiento.frecuencia }}{% endif %}</p>
+    {% if tratamiento.recomendaciones %}<p class="mt-2 whitespace-pre-wrap text-sm">{{ tratamiento.recomendaciones }}</p>{% endif %}
     <a class="mt-3 inline-block text-sm text-[#176b66] hover:underline" href="{{ url_for('paciente_tratamientos') }}">Ver mis tratamientos</a>
     {% else %}<p class="text-sm text-[#647570]">No tienes tratamientos activos.</p>{% endif %}
 </article>

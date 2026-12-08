@@ -1,12 +1,22 @@
 {% extends "dermatologo/base.html" %}
 {% set titulo = 'Pacientes asignados' %}
 {% block clinica %}
+<form method="get" class="mb-4 flex flex-wrap items-end gap-3">
+    {{ ui.buscar('Nombre o número de expediente') }}
+    <button class="{{ ui.secondary }}">Buscar</button>
+</form>
+<p class="mb-3 text-sm text-slate-600">{{ paginas.total }} pacientes autorizados</p>
 <div class="{{ ui.card }} space-y-3">
     {% for paciente in pacientes %}
-    <div class="flex items-center justify-between gap-3 border-b border-[#e4ebe8] pb-3 last:border-b-0 last:pb-0">
-        <div><p class="font-medium">{{ paciente.nombre }}</p><p class="text-sm text-slate-600">{{ paciente.telefono }}</p></div>
-        <a class="{{ ui.secondary }}" href="{{ url_for('dermatologo_historial', paciente=paciente.id) }}">Ver historial</a>
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4ebe8] pb-3 last:border-b-0 last:pb-0">
+        <div><p class="font-medium">{{ paciente.nombre }}</p><p class="text-sm text-slate-600">{{ paciente.expediente }} · {{ paciente.edad }} años</p></div>
+        <div class="text-sm">
+            <p>{{ paciente.ultima_consulta.strftime('%d/%m/%Y') if paciente.ultima_consulta else 'Sin consultas previas' }}</p>
+            {% if paciente.ultimo_motivo %}<p>{{ paciente.ultimo_motivo }}</p>{% endif %}
+        </div>
+        <a class="{{ ui.secondary }}" href="{{ url_for('dermatologo_historial', paciente=paciente.id) }}">Abrir expediente</a>
     </div>
     {% else %}<p class="text-sm text-slate-600">Aún no tienes pacientes asignados.</p>{% endfor %}
 </div>
+{{ ui.paginacion(paginas) }}
 {% endblock %}

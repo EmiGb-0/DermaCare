@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import "paciente/ui.html" as ui %}
+{% block title %}Avisos | DermaCare{% endblock %}
+{% block content %}
+<script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js"></script>
+<main class="mx-auto max-w-3xl p-5 sm:p-8">
+    <a href="{{ url_for(inicio) }}" class="{{ ui.secondary }}">Volver al inicio</a>
+    <div class="my-5 flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-2xl font-semibold">Avisos</h1>
+        <a class="{{ ui.secondary }}" href="{{ url_for('mi_cuenta') }}">Preferencias de avisos</a>
+    </div>
+    {{ ui.avisos(get_flashed_messages(with_categories=true)) }}
+    {% if hay_sin_leer %}
+    <form method="post" class="mb-4">
+        {{ ui.csrf() }}<button class="{{ ui.secondary }}" name="accion" value="leer">Marcar todos como leídos</button>
+    </form>
+    {% endif %}
+    <ul class="space-y-3">
+        {% for aviso in avisos %}
+        <li class="{{ ui.card }}">
+            <div class="flex flex-wrap justify-between gap-2">
+                <p class="{{ 'font-semibold' if not aviso.leido_en else '' }}">{{ aviso.mensaje }}</p>
+                {% if not aviso.leido_en %}{{ ui.badge('Sin leer') }}{% endif %}
+            </div>
+            <p class="mt-2 text-xs text-slate-600">{{ aviso.local.strftime('%d/%m/%Y %H:%M') }}</p>
+        </li>
+        {% else %}<li class="{{ ui.card }} text-sm text-slate-600">Todavía no tienes avisos.</li>{% endfor %}
+    </ul>
+    {{ ui.paginacion(paginas) }}
+</main>
+{{ ui.alertas() }}
+{% endblock %}

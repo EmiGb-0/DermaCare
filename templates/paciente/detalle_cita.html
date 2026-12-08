@@ -1,0 +1,28 @@
+{% extends "paciente/base.html" %}
+{% set title = 'Detalle de cita' %}
+{% set active = 'paciente_citas' %}
+{% block patient_content %}
+<a class="{{ ui.secondary }} mb-5" href="{{ url_for('paciente_citas' if futura else 'paciente_historial_citas') }}">Volver a mis citas</a>
+<article class="{{ ui.card }} max-w-3xl">
+    <div class="flex flex-wrap justify-between gap-3">
+        <h2 class="text-lg font-semibold">{{ cita.servicio }}</h2>{{ ui.badge(estados[cita.estado]) }}
+    </div>
+    <dl class="mt-5 grid gap-4 sm:grid-cols-2">
+        {{ ui.datum('Fecha y hora', cita.local.strftime('%d/%m/%Y %H:%M')) }}
+        {{ ui.datum('Duración', cita.duracion ~ ' min') }}
+        {{ ui.datum('Dermatólogo', cita.profesional or 'Pendiente de asignación') }}
+        {{ ui.datum('Clínica', cita.clinica) }}
+        {{ ui.datum('Dirección', cita.direccion) }}
+        {% if cita.motivo %}{{ ui.datum('Motivo de la cita', cita.motivo) }}{% endif %}
+        {% if cita.motivo_cancelacion %}{{ ui.datum('Motivo de cancelación', cita.motivo_cancelacion) }}{% endif %}
+    </dl>
+    {% if futura %}
+    <div class="mt-5 flex flex-wrap gap-3">
+        <a class="{{ ui.secondary }}" href="{{ url_for('paciente_solicitar_cita', cita=cita.id) }}">Reprogramar cita</a>
+        <form method="post" action="{{ url_for('paciente_cancelar_cita', cita_id=cita.id) }}" data-cancel>
+            {{ ui.csrf() }}<button class="{{ ui.secondary }} text-red-700">Cancelar cita</button>
+        </form>
+    </div>
+    {% endif %}
+</article>
+{% endblock %}

@@ -30,15 +30,82 @@
 {% macro input(nombre, etiqueta, valor='', tipo='text', maximo=100, autocomplete='', obligatorio=true, minimo=None, patron=None, ayuda=None, instruccion=None) %}
 <label class="block text-sm">{{ etiqueta }}
     <input name="{{ nombre }}" type="{{ tipo }}" value="{{ valor }}" maxlength="{{ maximo }}"
+           {% if tipo == 'password' %}data-password-field{% endif %}
            {% if minimo %}minlength="{{ minimo }}"{% endif %} {% if obligatorio %}required{% endif %}
            {% if patron %}pattern="{{ patron }}" data-pattern-message="{{ ayuda }}"{% endif %}
            {% if instruccion %}aria-describedby="ayuda-{{ nombre }}"{% endif %}
            {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %} class="{{ field }}">
     {% if instruccion %}<span id="ayuda-{{ nombre }}" class="mt-1 block text-xs text-[#647570]">{{ instruccion }}</span>{% endif %}
 </label>
+{% if tipo == 'password' %}
+<button type="button" data-password-toggle="{{ nombre }}" hidden class="cursor-pointer text-sm text-[#176b66] underline"
+        aria-label="Mostrar {{ etiqueta|lower }}" aria-pressed="false">Mostrar contraseña</button>
+{% endif %}
 {% endmacro %}
-{% macro telefono(valor='', etiqueta='Teléfono') %}
-{{ input('telefono', etiqueta, valor, 'tel', 25, 'tel', patron='[+]?(?:[ \\x28\\x29\\x2D]*[0-9]){10,15}[ \\x28\\x29\\x2D]*', ayuda='Ingresa un teléfono de 10 a 15 dígitos.') }}
+{% macro preferencias(activo) %}
+<label class="flex items-start gap-2 text-sm">
+    <input type="checkbox" name="avisos_correo" value="1" {% if activo %}checked{% endif %} class="mt-1 accent-[#176b66]">
+    Recibir un correo cuando haya avisos nuevos
+</label>
+{% endmacro %}
+{% macro enlace_avisos() %}
+<a href="{{ url_for('mis_avisos') }}" class="{{ secondary }} gap-2">
+    <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg>
+    Avisos
+</a>
+{% endmacro %}
+{% macro fotografia(limite, requerida=false) %}
+<label class="block text-sm">Fotografía clínica{{ '' if requerida else ' (opcional)' }}
+    <input type="file" name="foto" accept="image/jpeg,image/png" data-limite-foto="{{ limite }}"
+           {% if requerida %}required{% endif %} class="{{ field }}">
+    <span class="mt-1 block text-xs text-slate-600">JPG o PNG, máximo 5 MB.</span>
+</label>
+<label class="flex items-start gap-2 text-sm">
+    <input type="checkbox" name="consentimiento" value="1" {% if requerida %}required{% endif %} class="mt-1 accent-[#176b66]">
+    El paciente autorizó guardar esta fotografía en su expediente.
+</label>
+{% endmacro %}
+{% macro horarios(opciones) %}
+<label class="block text-sm">Horario
+    <select name="horario" class="{{ field }}" required>
+        <option value="">Selecciona</option>
+        {% for hora, libre in opciones.items() %}
+        <option value="{{ hora }}" {% if not libre %}disabled{% endif %}>{{ hora }}{{ '' if libre else ' · No disponible' }}</option>
+        {% endfor %}
+    </select>
+</label>
+{% endmacro %}
+{% macro paginacion(paginas) %}
+{% if paginas and paginas.total %}
+<nav aria-label="Paginación" class="mt-5 flex flex-wrap items-center gap-3 text-sm">
+    {% if paginas.pagina > 1 %}<a class="{{ secondary }}" href="{{ url_pagina(paginas.pagina - 1) }}">Anterior</a>{% endif %}
+    <span>Página {{ paginas.pagina }} de {{ paginas.paginas }}</span>
+    {% if paginas.pagina < paginas.paginas %}<a class="{{ secondary }}" href="{{ url_pagina(paginas.pagina + 1) }}">Siguiente</a>{% endif %}
+</nav>
+{% endif %}
+{% endmacro %}
+{% macro estado_filtro() %}
+<label class="block text-sm">Estado
+    <select name="estado" class="{{ field }}">
+        <option value="">Todos los estados</option>
+        {% for estado in ['activo','inactivo'] %}
+        <option value="{{ estado }}" {% if request.args.get('estado') == estado %}selected{% endif %}>{{ estado|capitalize }}</option>
+        {% endfor %}
+    </select>
+</label>
+{% endmacro %}
+{% macro buscar(etiqueta='Buscar') %}
+{{ input('q', etiqueta, request.args.get('q', ''), 'search', 100, obligatorio=false) }}
+{% endmacro %}
+{% macro fechas() %}
+{% for campo, etiqueta in [('desde', 'Desde'), ('hasta', 'Hasta')] %}
+<label class="block text-sm">{{ etiqueta }}
+    <input name="{{ campo }}" type="date" value="{{ request.args.get(campo, '') }}" min="1000-01-01" max="9998-12-31" class="{{ field }}">
+</label>
+{% endfor %}
+{% endmacro %}
+{% macro telefono(valor='', etiqueta='Teléfono', obligatorio=true) %}
+{{ input('telefono', etiqueta, valor, 'tel', 25, 'tel', obligatorio=obligatorio, patron='[+]?(?:[ \\x28\\x29\\x2D]*[0-9]){10,15}[ \\x28\\x29\\x2D]*', ayuda='Ingresa un teléfono de 10 a 15 dígitos.') }}
 {% endmacro %}
 {% macro personales(datos, hoy) %}
 {{ input('nombre', 'Nombre', datos.get('nombre', ''), 'text', 100, 'given-name') }}
@@ -61,6 +128,18 @@ document.addEventListener("DOMContentLoaded", () => {
         Swal.fire({icon: "success", text: success.textContent, confirmButtonColor: "#176b66"});
     }
     const confirmedForms = new WeakSet();
+    for (const button of document.querySelectorAll("[data-password-toggle]")) {
+        const field = button.form?.elements.namedItem(button.dataset.passwordToggle);
+        if (!field) continue;
+        button.hidden = false;
+        button.addEventListener("click", () => {
+            const show = field.type === "password";
+            field.type = show ? "text" : "password";
+            button.textContent = show ? "Ocultar contraseña" : "Mostrar contraseña";
+            button.setAttribute("aria-label", button.getAttribute("aria-label").replace(/^(Mostrar|Ocultar)/, show ? "Ocultar" : "Mostrar"));
+            button.setAttribute("aria-pressed", String(show));
+        });
+    }
     const pendingForms = new WeakSet();
     document.addEventListener("submit", async (event) => {
         const form = event.target;
@@ -124,6 +203,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const currentPassword = form.elements.namedItem("actual");
         const startTime = form.querySelector('input[type="time"][name="inicio"]');
         const endTime = form.querySelector('input[type="time"][name="fin"]');
+        const startDate = form.querySelector('input[type="date"][name="fecha_inicio"], input[name="desde"]');
+        const endDate = form.querySelector('input[type="date"][name="fecha_fin"], input[name="hasta"]');
+        const photo = form.querySelector("[data-limite-foto]");
+        const consent = form.elements.namedItem("consentimiento");
+        const consentRequired = Boolean(consent?.required);
         const originallyRequired = Boolean(confirmation?.required);
         const validatePasswords = () => {
             if (!password || !confirmation) return;
@@ -138,11 +222,28 @@ document.addEventListener("DOMContentLoaded", () => {
         const validate = (event) => {
             if (!messages.has(event.target)) return;
             edited.add(event.target);
+            if (event.target.matches('textarea[required], input[type="text"][required]:not([data-password-field])')) {
+                const value = event.target.value;
+                event.target.setCustomValidity(value && !value.trim() ? "Completa este campo." : "");
+            }
             validatePasswords();
             if (startTime && endTime) {
                 endTime.setCustomValidity(startTime.value && endTime.value && endTime.value <= startTime.value
                     ? "La hora de fin debe ser posterior a la de inicio."
                     : "");
+            }
+            if (startDate && endDate) {
+                const invalidRange = endDate.valueAsNumber < startDate.valueAsNumber;
+                endDate.setCustomValidity(invalidRange ? "La fecha de fin no puede ser anterior a la de inicio." : "");
+                if (invalidRange) edited.add(endDate);
+            }
+            if (photo && consent) {
+                const file = photo.files[0];
+                let error = "";
+                if (file && file.size > Number(photo.dataset.limiteFoto)) error = "La fotografía no puede exceder 5 MB.";
+                else if (file && file.type && !["image/jpeg", "image/png"].includes(file.type)) error = "Selecciona una fotografía JPG o PNG.";
+                photo.setCustomValidity(error);
+                consent.required = consentRequired || Boolean(file);
             }
             for (const field of edited) showError(field);
         };
